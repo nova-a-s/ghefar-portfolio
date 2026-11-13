@@ -751,7 +751,7 @@
     function checkCounters(){
       pendingCounters = pendingCounters.filter(function(el){
         var r = el.getBoundingClientRect();
-        if(r.top < window.innerHeight * 0.85 && r.bottom > 0){
+        if(r.top < window.innerHeight && r.bottom > 0){
           animateCount(el);
           return false;
         }
