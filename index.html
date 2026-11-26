@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://nova-a-s.github.io/ghefar-portfolio/thumbnail.jpg">
 <title>Ghefar Abou Saqer</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600;700;800&family=Amiri:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600;700;800&family=Amiri:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Mrs+Saint+Delafield&display=swap">
 <style>
   :root{
     /* dark-first: this IS the default palette — lighter, glassier navy */
@@ -38,7 +38,8 @@
   }
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
-  html, body{overflow-x:hidden;}
+  /* clip, not hidden: hidden turns <body> into a scroll box and breaks the sticky header */
+  html, body{overflow-x:clip;}
   body{
     margin:0;background:var(--bg);color:var(--ink);
     font-family:var(--font-body);
@@ -120,8 +121,10 @@
   /* magnetic buttons */
   .btn{will-change:transform;}
 
-  /* scramble headline: avoid layout shift while characters resolve */
-  .scramble{display:inline-block;font-variant-ligatures:none;}
+  /* kinetic name: each Latin letter is its own span so it can move on its own */
+  .name-line{display:inline-block;}
+  .headline .ch{display:inline-block;will-change:transform;}
+  .headline .ch.sp{width:.26em;}
 
   /* ---------- header ---------- */
   header{
@@ -172,6 +175,12 @@
 
   /* ---------- hero ---------- */
   .hero{padding-top:76px;padding-bottom:54px;}
+  @media (min-width:901px){
+    .hero.wrap{min-height:calc(100svh - var(--hh,79px));display:flex;flex-direction:column;justify-content:center;padding-top:40px;padding-bottom:40px;}
+  }
+  .hero-copy{will-change:transform;}
+  .stats-band{padding:4px 0 24px;}
+  .stats-band .stat-strip{margin-top:0;}
   .hero-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:40px;}
   .status-pill{
     display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;
@@ -182,10 +191,8 @@
   .kicker{font-size:19px;color:var(--ink-dim);margin-bottom:8px;}
   .headline{font-size:clamp(3rem,8.4vw,6rem);letter-spacing:-.01em;}
   .headline .line2{color:var(--accent);display:block;position:relative;width:fit-content;}
-  .headline .line2::after{
-    content:"";position:absolute;bottom:.08em;inset-inline-start:0;height:.06em;width:0%;
-    background:var(--accent);animation:drawLine 1s cubic-bezier(.22,.61,.36,1) .9s forwards;
-  }
+  .uline{position:absolute;bottom:.08em;inset-inline-start:0;height:.06em;width:100%;background:var(--accent);transform-origin:left center;pointer-events:none;}
+  [dir="rtl"] .uline{transform-origin:right center;}
   .role-line{
     font-family:var(--font-mono);font-size:15px;letter-spacing:.03em;color:var(--ink-dim);
     margin-top:18px;padding-top:18px;border-top:1px solid var(--line);max-width:640px;
@@ -204,36 +211,50 @@
   }
 
   /* ---------- section shell ---------- */
-  section{padding:64px 0;}
+  section{padding:64px 0;scroll-margin-top:80px;}
   .section-head{max-width:620px;margin-bottom:52px;}
   .section-head h2{font-size:clamp(2.1rem,4.2vw,3.1rem);}
   .section-head p{margin-top:14px;color:var(--ink-dim);font-size:16px;line-height:1.65;}
 
-  /* ---------- journey / timeline ---------- */
-  .timeline{position:relative;padding-inline-start:44px;}
-  .timeline::before{
-    content:"";position:absolute;inset-inline-start:6px;top:6px;bottom:6px;width:1px;
-    background:var(--line);
-  }
-  .timeline-fill{
-    position:absolute;inset-inline-start:6px;top:6px;width:1px;height:0%;
-    background:var(--accent);transition:height 1.4s cubic-bezier(.22,.61,.36,1);
-  }
-  .t-node{position:relative;padding-bottom:48px;}
-  .t-node:last-child{padding-bottom:0;}
-  .t-dot{
-    position:absolute;inset-inline-start:-44px;top:4px;width:13px;height:13px;border-radius:50%;
-    background:var(--surface);border:2px solid var(--line);transition:border-color .5s ease, background .5s ease;
-  }
-  .t-node.in .t-dot{border-color:var(--accent);background:var(--accent);}
+  /* ---------- journey: cards that slide sideways while you scroll (desktop) ---------- */
   .t-year{font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;}
-  .t-node h3{font-size:clamp(1.4rem,2.6vw,1.9rem);margin-bottom:8px;}
-  .t-node p{color:var(--ink-dim);font-size:15px;line-height:1.65;max-width:56ch;}
+  .hj{position:relative;}
+  .hj-track{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+  .hj-card{
+    position:relative;overflow:hidden;background:color-mix(in srgb, var(--surface) 86%, transparent);
+    border:1px solid var(--line);padding:28px 26px 26px;
+    transition:border-color .35s ease, opacity .35s ease, background .35s ease;
+  }
+  .hj-card::before{
+    content:"";position:absolute;top:0;inset-inline:0;height:2px;background:var(--accent);
+    transform:scaleX(0);transform-origin:left center;transition:transform .6s cubic-bezier(.2,.8,.2,1);
+  }
+  [dir="rtl"] .hj-card::before{transform-origin:right center;}
+  .hj-card:hover::before, .hj-card.active::before{transform:scaleX(1);}
+  .hj-idx{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--ink-dim);margin-bottom:22px;}
+  .hj-card h3{font-size:clamp(1.3rem,2.2vw,1.65rem);margin-bottom:10px;}
+  .hj-card p{color:var(--ink-dim);font-size:14.5px;line-height:1.65;}
+  .hj-year, .hj-progress{display:none;}
+
+  .hj.is-h .hj-track{display:flex;flex-wrap:nowrap;gap:24px;will-change:transform;}
+  .hj.is-h .hj-card{flex:0 0 400px;opacity:.5;}
+  .hj.is-h .hj-card.active{opacity:1;border-color:color-mix(in srgb, var(--accent) 55%, var(--line));background:color-mix(in srgb, var(--surface-2) 92%, transparent);}
+  .hj.is-h .hj-year{
+    display:block;position:absolute;z-index:0;inset-inline-end:0;top:-.5em;pointer-events:none;
+    font-family:'Spectral', Georgia, serif;font-weight:700;font-size:clamp(6rem,14vw,11.5rem);line-height:1;
+    color:transparent;-webkit-text-stroke:1px color-mix(in srgb, var(--accent) 50%, transparent);
+    font-variant-numeric:tabular-nums;opacity:.6;
+  }
+  .hj.is-h .hj-progress{display:block;margin-top:34px;height:1px;background:var(--line);position:relative;}
+  .hj-progress i{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center;}
+  [dir="rtl"] .hj-progress i{transform-origin:right center;}
+  #journey.pin-mode{min-height:calc(100svh - var(--hh,79px));display:flex;flex-direction:column;justify-content:center;padding-block:40px;}
+  #journey.pin-mode .section-head{margin-bottom:clamp(70px,8vw,104px);}
 
   /* ---------- focus pillars ---------- */
   .pillar-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
   @media (max-width:880px){.pillar-grid{grid-template-columns:1fr;}}
-  .pillar{background:var(--surface);padding:32px 28px;}
+  .pillar{background:var(--surface);padding:32px 28px;position:relative;overflow:hidden;}
   .pillar-num{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin-bottom:20px;}
   .pillar h3{font-size:24px;margin-bottom:12px;}
   .pillar p{color:var(--ink-dim);font-size:14.5px;line-height:1.65;}
@@ -299,6 +320,173 @@
   .foot-links{display:flex;gap:20px;}
   .foot-links a{text-decoration:none;color:var(--ink-dim);}
   .foot-links a:hover{color:var(--accent);}
+
+  /* ---------- work: marketing I've produced ---------- */
+  .work-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;}
+  @media (max-width:900px){
+    .work-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+    .work-grid::-webkit-scrollbar{display:none;}
+    .work-grid > .work-card{flex:0 0 82%;scroll-snap-align:center;}
+  }
+  .work-card{position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);transition:border-color .3s ease, transform .3s ease;}
+  .work-card:hover{border-color:color-mix(in srgb, var(--accent) 60%, var(--line));}
+  .work-media{position:relative;overflow:hidden;background:#101b30;}
+  .work-media img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.7,.2,1);}
+  .work-card:hover .work-media img{transform:scale(1.05);}
+  .work-reel .work-media{display:flex;justify-content:center;padding:34px 20px 0;background:radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 62%), #13203a;}
+  .phone{position:relative;width:min(260px,72%);aspect-ratio:9/16;border:8px solid #0a1120;border-bottom:0;border-radius:34px 34px 0 0;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);}
+  .phone video{display:block;width:100%;height:100%;object-fit:cover;}
+  .sound-btn{position:absolute;bottom:14px;inset-inline-end:12px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;background:rgba(11,21,38,.72);color:#fff;border:1px solid color-mix(in srgb, var(--accent) 60%, transparent);padding:7px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px);}
+  .sound-btn.on{background:var(--accent);color:var(--accent-ink);}
+  .browser-bar{display:flex;align-items:center;gap:6px;height:30px;padding-inline:12px;background:#0f192c;border-bottom:1px solid var(--line);}
+  .browser-bar i{width:9px;height:9px;border-radius:50%;background:#3d4f74;}
+  .browser-bar span{margin-inline-start:10px;font-family:'IBM Plex Mono', monospace;font-size:10.5px;color:var(--ink-dim);direction:ltr;}
+  .work-body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:10px;flex:1;}
+  .work-tag{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);}
+  .work-body h3{font-size:22px;}
+  .work-body p{color:var(--ink-dim);font-size:14.5px;line-height:1.6;flex:1;}
+  .work-link{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;border-top:1px solid var(--line);padding-top:12px;}
+  .work-link:hover{color:var(--accent);}
+  body.lang-ar .work-tag, body.lang-ar .work-link, body.lang-ar .sound-btn{letter-spacing:0;text-transform:none;}
+
+
+  /* ---------- results: animated proof ---------- */
+  .res-panel{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:44px;align-items:center;
+    padding:44px;border:1px solid var(--line);background:linear-gradient(160deg, var(--surface-2), color-mix(in srgb, var(--surface) 70%, transparent));}
+  .res-panel + .res-panel{margin-top:24px;}
+  .res-panel::before{content:"";position:absolute;inset-inline-end:-120px;top:-120px;width:340px;height:340px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);}
+  @media (max-width:900px){.res-panel{grid-template-columns:1fr;padding:28px 22px;gap:30px;}}
+  .res-tag{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);}
+  .res-num{font-family:'Spectral', Georgia, serif;font-weight:700;font-size:clamp(4.2rem,9vw,7.2rem);line-height:.95;color:var(--accent);margin:14px 0 10px;font-variant-numeric:tabular-nums;direction:ltr;text-align:start;}
+  [dir="rtl"] .res-num{text-align:right;}
+  .res-copy h3{font-size:clamp(1.5rem,2.6vw,2rem);margin-bottom:10px;}
+  .res-copy p{color:var(--ink-dim);font-size:15px;line-height:1.65;max-width:42ch;}
+  .story{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px;}
+  .story li{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:baseline;padding-inline-start:12px;border-inline-start:2px solid var(--line);
+    opacity:0;transform:translateY(10px);transition:opacity .55s ease, transform .55s ease, border-color .55s ease;transition-delay:var(--d);}
+  .story li:last-child{border-inline-start-color:var(--accent);}
+  .story b{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);}
+  .story span{font-size:14.5px;line-height:1.6;color:var(--ink-dim);}
+  .story li:last-child span{color:var(--ink);font-weight:500;}
+  body.lang-ar .story b{letter-spacing:0;text-transform:none;font-size:12.5px;}
+  .res-panel.in .story li{opacity:1;transform:none;}
+  @media (max-width:560px){.story li{grid-template-columns:1fr;gap:2px;}}
+  .res-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;}
+  .res-chips span{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;border:1px solid color-mix(in srgb, var(--accent) 45%, var(--line));color:var(--accent-2);padding:6px 11px;border-radius:999px;
+    opacity:0;transform:translateY(8px);transition:opacity .5s ease, transform .5s ease;}
+  .res-panel.in .res-chips span{opacity:1;transform:none;}
+  .res-panel.in .res-chips span:nth-child(2){transition-delay:.12s;} .res-panel.in .res-chips span:nth-child(3){transition-delay:.24s;}
+  body.lang-ar .res-tag, body.lang-ar .res-chips span, body.lang-ar .flow-title{letter-spacing:0;text-transform:none;}
+
+  .duo{display:flex;align-items:flex-end;justify-content:center;gap:28px;}
+  .duo-col{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .duo-col em{font-style:normal;font-family:'Spectral', Georgia, serif;font-weight:700;font-size:28px;color:var(--ink-dim);}
+  .duo-col em.gold{color:var(--accent);}
+  .duo-col span{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;color:var(--ink-dim);text-transform:uppercase;}
+  .duo-bar{position:relative;width:88px;height:190px;display:flex;align-items:flex-end;}
+  .duo-bar i, .qbars i{display:block;width:100%;height:var(--h);transform:scaleY(0);transform-origin:bottom center;
+    transition:transform 1.1s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms);}
+  .duo-bar i{background:color-mix(in srgb, var(--ink-dim) 45%, transparent);border-radius:3px 3px 0 0;}
+  .duo-bar i.gold{background:linear-gradient(180deg, var(--accent-2), var(--accent));box-shadow:0 0 34px color-mix(in srgb, var(--accent) 35%, transparent);}
+  .duo-arrow{align-self:center;font-size:26px;color:var(--accent);opacity:0;transform:translateX(-8px);transition:opacity .6s ease .7s, transform .6s ease .7s;}
+  [dir="rtl"] .duo-arrow{transform:translateX(8px) scaleX(-1);}
+  .res-panel.in .duo-arrow{opacity:1;transform:none;}
+  [dir="rtl"] .res-panel.in .duo-arrow{transform:scaleX(-1);}
+  .res-panel.in .duo-bar i, .res-panel.in .qbars i{transform:scaleY(1);}
+
+  .flow{margin-top:34px;position:relative;}
+  .flow-title{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
+  .flow-line{position:absolute;inset-inline:6px;top:42px;height:1px;background:var(--line);}
+  .flow-line i{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center;transition:transform 1.6s cubic-bezier(.2,.8,.2,1) .25s;}
+  [dir="rtl"] .flow-line i{transform-origin:right center;}
+  .res-panel.in .flow-line i{transform:scaleX(1);}
+  .flow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;position:relative;}
+  .flow li{display:flex;flex-direction:column;gap:8px;padding-top:4px;opacity:0;transform:translateY(10px);transition:opacity .5s ease, transform .5s ease;transition-delay:var(--d);}
+  .flow li b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:'IBM Plex Mono', monospace;font-size:9.5px;font-weight:500;
+    background:var(--surface-2);border:1px solid var(--accent);color:var(--accent);}
+  .flow li span{font-size:12.5px;line-height:1.35;color:var(--ink);}
+  .res-panel.in .flow li{opacity:1;transform:none;}
+  @media (max-width:560px){.flow ol{grid-template-columns:repeat(2,1fr);row-gap:16px;} .flow-line{display:none;}}
+
+  .legend{display:flex;gap:18px;justify-content:flex-end;font-family:'IBM Plex Mono', monospace;font-size:11px;color:var(--ink-dim);margin-bottom:10px;}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px;vertical-align:-1px;}
+  .legend .l23::before{background:color-mix(in srgb, var(--ink-dim) 55%, transparent);}
+  .legend .l24::before{background:var(--accent);}
+  .qchart{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;height:150px;align-items:end;padding-bottom:22px;border-bottom:1px solid var(--line);position:relative;}
+  .qg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;position:relative;}
+  .qbars{height:100%;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:6px;}
+  .qbars i{width:34%;max-width:30px;border-radius:2px 2px 0 0;}
+  .qbars i.q23{background:color-mix(in srgb, var(--ink-dim) 50%, transparent);}
+  .qbars i.q24{background:linear-gradient(180deg, var(--accent-2), var(--accent));}
+  .qg span{position:absolute;bottom:-20px;font-family:'IBM Plex Mono', monospace;font-size:10.5px;color:var(--ink-dim);}
+  .mchart{display:block;width:100%;height:auto;margin-top:22px;direction:ltr;overflow:visible;}
+  .mchart .grid line{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5;}
+  .mchart .mlabels text{fill:var(--ink-dim);font-family:'IBM Plex Mono', monospace;font-size:10px;text-anchor:middle;}
+  .mchart .l23, .mchart .l24{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.2s cubic-bezier(.45,.05,.2,1) .2s;}
+  .mchart .l23{stroke:color-mix(in srgb, var(--ink-dim) 60%, transparent);stroke-width:1.6;}
+  .mchart .l24{stroke:var(--accent);stroke-width:2.6;transition-delay:.5s;}
+  .mchart .area24{fill:url(#g24);opacity:0;transition:opacity 1.2s ease 1.6s;}
+  .mchart .dots circle{fill:var(--accent);opacity:0;transition:opacity .4s ease;transition-delay:var(--d);}
+  .mchart .peak-ring{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center;}
+  .res-panel.in .mchart .l23, .res-panel.in .mchart .l24{stroke-dashoffset:0;}
+  .res-panel.in .mchart .area24{opacity:1;}
+  .res-panel.in .mchart .dots circle{opacity:1;}
+  .res-panel.in .mchart .peak-ring{animation:peakPulse 2.2s ease-out 2.4s infinite;}
+  @keyframes peakPulse{0%{opacity:.9;transform:scale(.6);}100%{opacity:0;transform:scale(2.4);}}
+  .res-note{margin-top:12px;font-size:11.5px;line-height:1.5;color:var(--ink-dim);opacity:.8;}
+
+
+  /* ---------- signature under contact ---------- */
+  .signature{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-top:46px;padding-inline-end:8px;}
+  .sig-ink{font-family:'Mrs Saint Delafield', cursive;font-size:clamp(3.4rem,7vw,5.2rem);line-height:1.15;color:var(--accent);direction:ltr;
+    padding:0 .25em;clip-path:inset(0 100% 0 0);transition:clip-path 2.4s cubic-bezier(.55,.1,.3,1) .3s;}
+  .sig-line{width:min(340px,70vw);height:1px;background:linear-gradient(90deg, transparent, var(--accent));transform:scaleX(0);transform-origin:right;transition:transform 1.2s ease 2.2s;}
+  .sig-cap{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);opacity:0;transition:opacity .8s ease 2.6s;}
+  body.lang-ar .sig-cap{letter-spacing:0;text-transform:none;font-size:12.5px;}
+  [dir="rtl"] .signature{align-items:flex-start;}
+  [dir="rtl"] .sig-line{transform-origin:left;background:linear-gradient(270deg, transparent, var(--accent));}
+  .signature.in .sig-ink{clip-path:inset(0 0 0 0);}
+  .signature.in .sig-line{transform:scaleX(1);}
+  .signature.in .sig-cap{opacity:1;}
+  @media (prefers-reduced-motion: reduce){.sig-ink{clip-path:none;transition:none;}.sig-line{transform:none;}.sig-cap{opacity:1;}}
+
+  /* keep the last footer line clear of the floating dock on phones */
+  @media (max-width:900px){footer.wrap{padding-bottom:170px;}}
+
+  /* ---------- floating WhatsApp + save-contact dock ---------- */
+  .float-dock{position:fixed;bottom:22px;inset-inline-end:22px;z-index:55;display:flex;flex-direction:column;align-items:center;gap:12px;
+    opacity:0;transform:translateY(18px) scale(.9);pointer-events:none;transition:opacity .45s cubic-bezier(.2,.8,.2,1), transform .45s cubic-bezier(.2,.8,.2,1);}
+  .float-dock.show{opacity:1;transform:none;pointer-events:auto;}
+  .fd-btn{position:relative;display:grid;place-items:center;border-radius:50%;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.38);transition:transform .2s ease;}
+  .fd-btn:hover{transform:translateY(-2px) scale(1.04);}
+  .fd-wa{width:56px;height:56px;background:var(--accent);color:var(--accent-ink);}
+  .fd-wa::before{content:"";position:absolute;inset:0;border-radius:50%;animation:waRing 2.6s ease-out infinite;}
+  @keyframes waRing{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);}100%{box-shadow:0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent);}}
+  .fd-vc{width:46px;height:46px;background:color-mix(in srgb, var(--surface-2) 92%, transparent);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(8px);}
+  .fd-tip{position:absolute;top:50%;inset-inline-end:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:6px 10px;opacity:0;pointer-events:none;transition:opacity .2s ease;}
+  .fd-btn:hover .fd-tip, .fd-btn:focus-visible .fd-tip{opacity:1;}
+  @media (max-width:640px){.float-dock{bottom:16px;inset-inline-end:16px;} .fd-wa{width:52px;height:52px;}}
+  .btn svg{flex:none;}
+
+  /* ---------- luxury touches ---------- */
+  .spot::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s ease;
+    background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);}
+  .spot:hover::after{opacity:1;}
+  .section-head h2{
+    background:linear-gradient(100deg, var(--ink) 0%, var(--ink) 42%, var(--accent-2) 50%, var(--ink) 58%, var(--ink) 100%);
+    background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .section-head.in h2{animation:sheen 1.7s .25s cubic-bezier(.4,0,.2,1) both;}
+  @keyframes sheen{from{background-position:100% 0;}to{background-position:0 0;}}
+  @media (min-width:901px) and (hover:hover){
+    body::after{content:"";position:fixed;inset:0;z-index:70;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");}
+  }
+  html.lenis, html.lenis body{height:auto;}
+  .lenis.lenis-smooth{scroll-behavior:auto !important;}
+  .lenis.lenis-stopped{overflow:hidden;}
 </style>
 </head>
 <body>
@@ -310,6 +498,8 @@
     <div class="logo">G<span>.</span>SAQER</div>
     <nav class="navlinks">
       <a href="#journey" data-en="Journey" data-ar="المسيرة">Journey</a>
+      <a href="#results" data-en="Results" data-ar="النتائج">Results</a>
+      <a href="#work" data-en="Work" data-ar="أعمال">Work</a>
       <a href="#focus" data-en="Focus" data-ar="التركيز">Focus</a>
       <a href="#ventures" data-en="Ventures" data-ar="المشاريع">Ventures</a>
       <a href="#contact" data-en="Contact" data-ar="تواصل">Contact</a>
@@ -325,28 +515,32 @@
   <section class="hero wrap">
     <video class="hero-video" id="heroVideo" src="hero-video.mp4" poster="hero-poster.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
     <div class="hero-video-wash" aria-hidden="true"></div>
-    <div class="hero-top rise-in" style="animation-delay:.02s">
-      <div class="status-pill"><span class="dot-live"></span><span data-en="Muscat, Oman" data-ar="مسقط، عُمان">Muscat, Oman</span></div>
-      <div class="status-pill mono" data-en="10+ Years · B2B Sales &amp; GTM" data-ar="+10 سنوات · مبيعات B2B واستراتيجيات دخول السوق">10+ Years · B2B Sales &amp; GTM</div>
+    <div class="hero-copy" id="heroCopy">
+      <div class="hero-top rise-in" style="animation-delay:.02s">
+        <div class="status-pill"><span class="dot-live"></span><span data-en="Muscat, Oman" data-ar="مسقط، عُمان">Muscat, Oman</span></div>
+        <div class="status-pill mono" data-en="10+ Years · B2B Sales &amp; GTM" data-ar="+10 سنوات · مبيعات B2B واستراتيجيات دخول السوق">10+ Years · B2B Sales &amp; GTM</div>
+      </div>
+
+      <p class="kicker rise-in" style="animation-delay:.12s" data-en="Hi, I'm" data-ar="أهلاً، أنا">Hi, I'm</p>
+      <h1 class="headline" id="heroName" aria-label="Ghefar Abou Saqer">
+        <span class="name-line" id="nameFirst" aria-hidden="true" data-name-en="Ghefar" data-name-ar="غيفار">Ghefar</span>
+        <span class="name-line line2" id="nameLast" aria-hidden="true" data-name-en="Abou Saqer" data-name-ar="أبو صقر">Abou Saqer<span class="uline"></span></span>
+      </h1>
+
+      <p class="role-line rise-in" style="animation-delay:.34s" data-en="Senior Sales Marketing Manager · Bergham United Investment" data-ar="Senior Sales Marketing Manager · Bergham United Investment">Senior Sales Marketing Manager · Bergham United Investment</p>
+
+      <p class="sub rise-in" style="animation-delay:.44s" data-en="I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom." data-ar="أبني استراتيجيات دخول السوق، وشراكات B2B، وحضور العلامات التجارية عبر بلاد الشام والخليج — من أرضية المصنع إلى معرض العملاء.">I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom.</p>
+
+      <div class="hero-cta rise-in" style="animation-delay:.54s">
+        <a href="#journey" class="btn" data-en="See the journey ↓" data-ar="المسيرة المهنية ↓">See the journey ↓</a>
+        <a href="Ghefar-Abou-Saqer-CV.pdf" download class="btn ghost" data-en="Download CV (PDF)" data-ar="تحميل السيرة الذاتية (PDF)">Download CV (PDF)</a>
+        <a href="ghefar-saqer.vcf" class="btn ghost"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span data-en="Save contact" data-ar="حفظ جهة الاتصال">Save contact</span></a>
+      </div>
     </div>
+  </section>
 
-    <p class="kicker rise-in" style="animation-delay:.12s" data-en="Hi, I'm" data-ar="أهلاً، أنا">Hi, I'm</p>
-    <h1 class="headline rise-in" style="animation-delay:.2s">
-      <span class="scramble" id="nameFirst" data-en="Ghefar" data-ar="غيفار">Ghefar</span>
-      <span class="line2 scramble" id="nameLast" data-en="Abou Saqer" data-ar="أبو صقر">Abou Saqer</span>
-    </h1>
-
-    <p class="role-line rise-in" style="animation-delay:.34s" data-en="Senior Sales Marketing Manager · Bergham United Investment" data-ar="Senior Sales Marketing Manager · Bergham United Investment">Senior Sales Marketing Manager · Bergham United Investment</p>
-
-    <p class="sub rise-in" style="animation-delay:.44s" data-en="I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom." data-ar="أبني استراتيجيات دخول السوق، وشراكات B2B، وحضور العلامات التجارية عبر بلاد الشام والخليج — من أرضية المصنع إلى معرض العملاء.">I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom.</p>
-
-    <div class="hero-cta rise-in" style="animation-delay:.54s">
-      <a href="#journey" class="btn" data-en="See the journey ↓" data-ar="المسيرة المهنية ↓">See the journey ↓</a>
-      <a href="Ghefar-Abou-Saqer-CV.pdf" download class="btn ghost" data-en="Download CV (PDF)" data-ar="تحميل السيرة الذاتية (PDF)">Download CV (PDF)</a>
-      <a href="https://www.linkedin.com/in/ghefar-saqer/" target="_blank" rel="noopener" class="btn ghost" data-en="Connect on LinkedIn" data-ar="تواصل عبر LinkedIn">Connect on LinkedIn</a>
-    </div>
-
-    <div class="stat-strip rise-in" style="animation-delay:.64s">
+  <section class="stats-band wrap" aria-label="Key figures">
+    <div class="stat-strip reveal">
       <div class="stat"><div class="stat-num mono" data-count="10" data-suffix="+">0</div><div class="stat-label" data-en="Years in B2B sales, marketing &amp; GTM strategy" data-ar="سنوات في مبيعات وتسويق واستراتيجيات دخول السوق">Years in B2B sales, marketing &amp; GTM strategy</div></div>
       <div class="stat"><div class="stat-num mono" data-count="8" data-suffix="">0</div><div class="stat-label" data-en="Years with BioCham, sales representative to regional manager" data-ar="سنوات مع BioCham، من مندوب مبيعات إلى مدير إقليمي">Years with BioCham, sales representative to regional manager</div></div>
       <div class="stat"><div class="stat-num mono" data-count="3" data-suffix="">0</div><div class="stat-label" data-en="Countries reached via distribution" data-ar="دول تصل إليها شبكة التوزيع">Countries reached via distribution</div></div>
@@ -358,46 +552,195 @@
     <div class="section-head reveal">
       <p class="eyebrow" data-en="Career path" data-ar="المسار المهني">Career path</p>
       <h2 data-en="The journey so far" data-ar="المسيرة حتى الآن">The journey so far</h2>
-      <p data-en="From sales representative to founder, to leading sales and marketing for a manufacturer in Oman." data-ar="من مندوب مبيعات إلى مؤسس شركة، ثم قيادة المبيعات والتسويق لمصنّع في عُمان.">From sales representative to founder, to leading sales and marketing for a manufacturer in Oman.</p>
+      <p data-en="From art teacher to sales representative, founder, and today leading sales and marketing for a manufacturer in Oman." data-ar="من مدرّس فنون إلى مندوب مبيعات ثم مؤسس شركة، واليوم أقود المبيعات والتسويق لمصنّع في عُمان.">From art teacher to sales representative, founder, and today leading sales and marketing for a manufacturer in Oman.</p>
     </div>
 
-    <div class="timeline" id="timeline">
-      <div class="timeline-fill" id="timelineFill"></div>
-
-      <div class="t-node reveal">
-        <span class="t-dot"></span>
-        <div class="t-year" data-en="2017 – 2021" data-ar="2017 – 2021">2017 – 2021</div>
-        <h3 data-en="Sales &amp; Marketing Representative, BioCham" data-ar="مندوب مبيعات وتسويق، BioCham">Sales &amp; Marketing Representative, BioCham</h3>
-        <p data-en="Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility." data-ar="بنيت علاقات مع العملاء الرئيسيين زادت المبيعات والطلبات المتكررة، ودعمت المخزون والفوترة وحضور العلامة.">Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility.</p>
+    <div class="hj" id="hj">
+      <div class="hj-year" id="hjYear" aria-hidden="true">2009</div>
+      <div class="hj-track" id="hjTrack">
+        <article class="hj-card reveal" data-year="2009">
+          <div class="hj-idx">01 / 06</div>
+          <div class="t-year" data-en="2009 – 2016" data-ar="2009 – 2016">2009 – 2016</div>
+          <h3 data-en="Foundations: art teacher, hotel supervisor, first sales role" data-ar="البدايات: مدرّس فنون، مشرف فندقي، وأول دور في المبيعات">Foundations: art teacher, hotel supervisor, first sales role</h3>
+          <p data-en="Taught art seasonally with Syria's Ministry of Education (2009–2021), supervised hotel operations in Damascus, and took a first sales role with Le Sura." data-ar="درّست الفنون موسميًا مع وزارة التربية السورية (2009–2021)، وأشرفت على عمليات فندقية في دمشق، ثم بدأت أول دور في المبيعات مع Le Sura.">Taught art seasonally with Syria's Ministry of Education (2009–2021), supervised hotel operations in Damascus, and took a first sales role with Le Sura.</p>
+        </article>
+        <article class="hj-card reveal" data-year="2017">
+          <div class="hj-idx">02 / 06</div>
+          <div class="t-year" data-en="2017 – 2021" data-ar="2017 – 2021">2017 – 2021</div>
+          <h3 data-en="Sales &amp; Marketing Representative, BioCham" data-ar="مندوب مبيعات وتسويق، BioCham">Sales &amp; Marketing Representative, BioCham</h3>
+          <p data-en="Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility." data-ar="بنيت علاقات مع العملاء الرئيسيين زادت المبيعات والطلبات المتكررة، ودعمت المخزون والفوترة وحضور العلامة.">Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility.</p>
+        </article>
+        <article class="hj-card reveal" data-year="2020">
+          <div class="hj-idx">03 / 06</div>
+          <div class="t-year" data-en="2020 – 2025" data-ar="2020 – 2025">2020 – 2025</div>
+          <h3 data-en="CEO &amp; Founder, Mosaic Group" data-ar="المؤسس والرئيس التنفيذي، Mosaic Group">CEO &amp; Founder, Mosaic Group</h3>
+          <p data-en="Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE." data-ar="أسّست وأدرت متجرين للتجزئة ومستودعًا للأدوية ومستحضرات التجميل مع فريق مبيعات من أكثر من 5 أشخاص، بالتوريد من موردين لبنانيين وأتراك والشحن إلى العراق وروسيا والإمارات.">Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE.</p>
+        </article>
+        <article class="hj-card reveal" data-year="2021">
+          <div class="hj-idx">04 / 06</div>
+          <div class="t-year" data-en="2021 – 2025" data-ar="2021 – 2025">2021 – 2025</div>
+          <h3 data-en="Territory Sales Manager, BioCham · Syria" data-ar="مدير مبيعات المنطقة، BioCham · سوريا">Territory Sales Manager, BioCham · Syria</h3>
+          <p data-en="Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics." data-ar="أدرت عمليات المبيعات والمشتريات عبر سوريا ولبنان وروسيا والعراق، وقدت فريقًا من الكوادر الطبية والمبيعات، وأشرفت على المخزون والتدفق النقدي واللوجستيات.">Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics.</p>
+        </article>
+        <article class="hj-card reveal" data-year="2025">
+          <div class="hj-idx">05 / 06</div>
+          <div class="t-year" data-en="2025 – 2026" data-ar="2025 – 2026">2025 – 2026</div>
+          <h3 data-en="Regional Sales Manager, BioCham · Oman" data-ar="مدير مبيعات إقليمي، BioCham · عُمان">Regional Sales Manager, BioCham · Oman</h3>
+          <p data-en="Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution." data-ar="قدت مبيعات وتوزيع B2B عبر قطاعات الأدوية ومستحضرات التجميل والجملة والتجزئة في عُمان — شراكات واتفاقيات تجارية وتنفيذ خطط دخول السوق.">Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution.</p>
+        </article>
+        <article class="hj-card reveal" data-year="2025">
+          <div class="hj-idx">06 / 06</div>
+          <div class="t-year" data-en="Nov 2025 — Today" data-ar="نوفمبر 2025 — اليوم">Nov 2025 — Today</div>
+          <h3 data-en="Senior Sales Marketing Manager, Bergham United Investment" data-ar="Senior Sales Marketing Manager، Bergham United Investment">Senior Sales Marketing Manager, Bergham United Investment</h3>
+          <p data-en="Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom." data-ar="أقود استراتيجية المبيعات والتسويق لمصنّع أثاث خشبي: بنيت بنية المبيعات من الصفر، وأعزّز حضور المنتجات عبر المعارض والشراكات الإعلامية، وأشرف على Lord Casa، معرض العلامة التجارية.">Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom.</p>
+        </article>
       </div>
+      <div class="hj-progress" aria-hidden="true"><i id="hjFill"></i></div>
+    </div>
+  </section>
 
-      <div class="t-node reveal">
-        <span class="t-dot"></span>
-        <div class="t-year" data-en="2020 – 2025" data-ar="2020 – 2025">2020 – 2025</div>
-        <h3 data-en="CEO &amp; Founder, Mosaic Group" data-ar="المؤسس والرئيس التنفيذي، Mosaic Group">CEO &amp; Founder, Mosaic Group</h3>
-        <p data-en="Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE." data-ar="أسّست وأدرت متجرين للتجزئة ومستودعًا للأدوية ومستحضرات التجميل مع فريق مبيعات من أكثر من 5 أشخاص، بالتوريد من موردين لبنانيين وأتراك والشحن إلى العراق وروسيا والإمارات.">Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE.</p>
-      </div>
+  <section id="results" class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow" data-en="Results" data-ar="النتائج">Results</p>
+      <h2 data-en="Two success stories" data-ar="قصتا نجاح">Two success stories</h2>
+      <p data-en="Where I started, what I built, and what the numbers did: one in Oman, one in Syria." data-ar="من وين بلّشت، شو بنيت، وشو صار بالأرقام: وحدة في عُمان ووحدة في سوريا.">Where I started, what I built, and what the numbers did: one in Oman, one in Syria.</p>
+    </div>
 
-      <div class="t-node reveal">
-        <span class="t-dot"></span>
-        <div class="t-year" data-en="2021 – 2025" data-ar="2021 – 2025">2021 – 2025</div>
-        <h3 data-en="Territory Sales Manager, BioCham · Syria" data-ar="مدير مبيعات المنطقة، BioCham · سوريا">Territory Sales Manager, BioCham · Syria</h3>
-        <p data-en="Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics." data-ar="أدرت عمليات المبيعات والمشتريات عبر سوريا ولبنان وروسيا والعراق، وقدت فريقًا من الكوادر الطبية والمبيعات، وأشرفت على المخزون والتدفق النقدي واللوجستيات.">Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics.</p>
+    <article class="res-panel reveal">
+      <div class="res-copy">
+        <div class="res-tag" data-en="Bergham United Investment · Oman" data-ar="Bergham United Investment · عُمان">Bergham United Investment · Oman</div>
+        <div class="res-num"><span data-count="100" data-prefix="+" data-suffix="%">+0%</span></div>
+        <h3 data-en="Sales doubled in 6 months" data-ar="ضاعفت المبيعات خلال 6 أشهر">Sales doubled in 6 months</h3>
+        <ol class="story">
+          <li style="--d:200ms"><b data-en="Before" data-ar="قبل">Before</b><span data-en="Sales ran without one shared system: no single process and no marketing plan for the whole company." data-ar="المبيعات كانت تمشي بلا نظام موحّد: لا عملية واحدة ولا خطة تسويق للشركة كلها.">Sales ran without one shared system: no single process and no marketing plan for the whole company.</span></li>
+          <li style="--d:420ms"><b data-en="The work" data-ar="الشغل">The work</b><span data-en="I built one sales and marketing system for the whole company, from the sales process to the showroom, exhibitions, media and digital." data-ar="بنيت نظام مبيعات وتسويق واحد للشركة كلها، من عملية البيع إلى المعرض والمعارض والإعلام والحضور الرقمي.">I built one sales and marketing system for the whole company, from the sales process to the showroom, exhibitions, media and digital.</span></li>
+          <li style="--d:640ms"><b data-en="After" data-ar="بعد">After</b><span data-en="Sales doubled within 6 months." data-ar="تضاعفت المبيعات خلال 6 أشهر.">Sales doubled within 6 months.</span></li>
+        </ol>
       </div>
+      <div class="res-visual">
+        <div class="duo">
+          <div class="duo-col"><em>×1</em><div class="duo-bar"><i style="--h:50%;--d:150ms"></i></div><span data-en="Start" data-ar="البداية">Start</span></div>
+          <div class="duo-arrow" aria-hidden="true">→</div>
+          <div class="duo-col"><em class="gold">×2</em><div class="duo-bar"><i class="gold" style="--h:100%;--d:450ms"></i></div><span data-en="After 6 months" data-ar="بعد 6 أشهر">After 6 months</span></div>
+        </div>
+        <div class="flow">
+          <div class="flow-title" data-en="The system behind it" data-ar="النظام وراء النتيجة">The system behind it</div>
+          <div class="flow-line" aria-hidden="true"><i></i></div>
+          <ol><li style="--d:300ms"><b>01</b><span data-en="Sales infrastructure" data-ar="بنية المبيعات">Sales infrastructure</span></li><li style="--d:460ms"><b>02</b><span data-en="Lord Casa showroom" data-ar="معرض Lord Casa">Lord Casa showroom</span></li><li style="--d:620ms"><b>03</b><span data-en="Trade exhibitions" data-ar="المعارض التجارية">Trade exhibitions</span></li><li style="--d:780ms"><b>04</b><span data-en="Media partnerships" data-ar="شراكات إعلامية">Media partnerships</span></li><li style="--d:940ms"><b>05</b><span data-en="Digital presence" data-ar="الحضور الرقمي">Digital presence</span></li></ol>
+        </div>
+      </div>
+    </article>
 
-      <div class="t-node reveal">
-        <span class="t-dot"></span>
-        <div class="t-year" data-en="2025 – 2026" data-ar="2025 – 2026">2025 – 2026</div>
-        <h3 data-en="Regional Sales Manager, BioCham · Oman" data-ar="مدير مبيعات إقليمي، BioCham · عُمان">Regional Sales Manager, BioCham · Oman</h3>
-        <p data-en="Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution." data-ar="قدت مبيعات وتوزيع B2B عبر قطاعات الأدوية ومستحضرات التجميل والجملة والتجزئة في عُمان — شراكات واتفاقيات تجارية وتنفيذ خطط دخول السوق.">Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution.</p>
+    <article class="res-panel reveal">
+      <div class="res-copy">
+        <div class="res-tag" data-en="BioCham · Territory sales, Syria" data-ar="BioCham · مبيعات المنطقة، سوريا">BioCham · Territory sales, Syria</div>
+        <div class="res-num"><span data-count="185" data-prefix="+" data-suffix="%">+0%</span></div>
+        <h3 data-en="Q3 2024 vs Q3 2023" data-ar="الربع الثالث 2024 مقابل 2023">Q3 2024 vs Q3 2023</h3>
+        <ol class="story">
+          <li style="--d:200ms"><b data-en="Before" data-ar="قبل">Before</b><span data-en="2023 was uneven, and Q3 was the weakest quarter of the year." data-ar="سنة 2023 كانت متذبذبة، والربع الثالث كان الأضعف بالسنة.">2023 was uneven, and Q3 was the weakest quarter of the year.</span></li>
+          <li style="--d:420ms"><b data-en="The work" data-ar="الشغل">The work</b><span data-en="I ran territory sales through 2024 and pushed growth quarter by quarter." data-ar="أدرت مبيعات المنطقة طوال 2024 ودفعت النمو ربعاً بعد ربع.">I ran territory sales through 2024 and pushed growth quarter by quarter.</span></li>
+          <li style="--d:640ms"><b data-en="After" data-ar="بعد">After</b><span data-en="Q3 up 185% year on year, all 4 quarters above 2023, and December 2024 the best month of both years." data-ar="الربع الثالث +185% عن السنة السابقة، الأرباع الأربعة كلها فوق 2023، وديسمبر 2024 أفضل شهر بالسنتين.">Q3 up 185% year on year, all 4 quarters above 2023, and December 2024 the best month of both years.</span></li>
+        </ol>
       </div>
+      <div class="res-visual">
+        <div class="legend"><span class="l23">2023</span><span class="l24">2024</span></div>
+        <div class="qchart" aria-label="Quarterly sales index, 2023 vs 2024">
+              <div class="qg">
+                <div class="qbars">
+                  <i class="q23" style="--h:43.7%;--d:0ms"></i>
+                  <i class="q24" style="--h:79.0%;--d:90ms"></i>
+                </div>
+                <span>Q1</span>
+              </div>
+              <div class="qg">
+                <div class="qbars">
+                  <i class="q23" style="--h:75.7%;--d:140ms"></i>
+                  <i class="q24" style="--h:85.0%;--d:230ms"></i>
+                </div>
+                <span>Q2</span>
+              </div>
+              <div class="qg">
+                <div class="qbars">
+                  <i class="q23" style="--h:26.8%;--d:280ms"></i>
+                  <i class="q24" style="--h:76.7%;--d:370ms"></i>
+                </div>
+                <span>Q3</span>
+              </div>
+              <div class="qg">
+                <div class="qbars">
+                  <i class="q23" style="--h:36.7%;--d:420ms"></i>
+                  <i class="q24" style="--h:100.0%;--d:510ms"></i>
+                </div>
+                <span>Q4</span>
+              </div>
+        </div>
+        <svg class="mchart" viewBox="0 0 640 230" role="img" aria-label="Monthly sales index, 2023 vs 2024">
+          <defs><linearGradient id="g24" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8ac52" stop-opacity=".32"/><stop offset="1" stop-color="#d8ac52" stop-opacity="0"/></linearGradient></defs>
+          <g class="grid"><line x1="34" x2="624" y1="153.5" y2="153.5"/><line x1="34" x2="624" y1="107.0" y2="107.0"/><line x1="34" x2="624" y1="60.5" y2="60.5"/><line x1="34" x2="624" y1="14.0" y2="14.0"/></g>
+          <path class="area24" d="M34.0 93.1 C42.9 98.3 69.7 120.9 87.6 124.4 C105.5 127.9 123.4 115.3 141.3 114.0 C159.2 112.7 177.0 117.5 194.9 116.3 C212.8 115.1 230.6 111.8 248.5 107.0 C266.4 102.2 284.3 89.9 302.2 87.2 C320.1 84.5 337.9 85.3 355.8 90.7 C373.7 96.1 391.6 113.0 409.5 119.8 C427.4 126.6 445.2 128.1 463.1 131.4 C481.0 134.7 498.8 145.0 516.7 139.6 C534.6 134.2 552.5 118.3 570.4 98.9 C588.3 79.5 615.1 35.9 624.0 23.3 L624.0 200.0 L34.0 200.0 Z"/>
+          <path class="l23" d="M34.0 148.8 C42.9 148.8 69.7 148.8 87.6 148.8 C105.5 148.8 123.4 158.1 141.3 148.8 C159.2 139.5 177.0 102.4 194.9 93.1 C212.8 83.8 230.6 84.0 248.5 93.1 C266.4 102.2 284.3 134.1 302.2 147.7 C320.1 161.2 337.9 174.6 355.8 174.4 C373.7 174.2 391.6 144.6 409.5 146.5 C427.4 148.4 445.2 182.2 463.1 186.1 C481.0 190.0 498.8 174.7 516.7 169.8 C534.6 165.0 552.5 160.7 570.4 157.0 C588.3 153.3 615.1 149.2 624.0 147.7" pathLength="1"/>
+          <path class="l24" d="M34.0 93.1 C42.9 98.3 69.7 120.9 87.6 124.4 C105.5 127.9 123.4 115.3 141.3 114.0 C159.2 112.7 177.0 117.5 194.9 116.3 C212.8 115.1 230.6 111.8 248.5 107.0 C266.4 102.2 284.3 89.9 302.2 87.2 C320.1 84.5 337.9 85.3 355.8 90.7 C373.7 96.1 391.6 113.0 409.5 119.8 C427.4 126.6 445.2 128.1 463.1 131.4 C481.0 134.7 498.8 145.0 516.7 139.6 C534.6 134.2 552.5 118.3 570.4 98.9 C588.3 79.5 615.1 35.9 624.0 23.3" pathLength="1"/>
+          <g class="dots"><circle cx="34.0" cy="93.1" r="3.2" style="--d:900ms"/><circle cx="87.6" cy="124.4" r="3.2" style="--d:990ms"/><circle cx="141.3" cy="114.0" r="3.2" style="--d:1080ms"/><circle cx="194.9" cy="116.3" r="3.2" style="--d:1170ms"/><circle cx="248.5" cy="107.0" r="3.2" style="--d:1260ms"/><circle cx="302.2" cy="87.2" r="3.2" style="--d:1350ms"/><circle cx="355.8" cy="90.7" r="3.2" style="--d:1440ms"/><circle cx="409.5" cy="119.8" r="3.2" style="--d:1530ms"/><circle cx="463.1" cy="131.4" r="3.2" style="--d:1620ms"/><circle cx="516.7" cy="139.6" r="3.2" style="--d:1710ms"/><circle cx="570.4" cy="98.9" r="3.2" style="--d:1800ms"/><circle cx="624.0" cy="23.3" r="3.2" style="--d:1890ms"/></g>
+          <circle class="peak-ring" cx="624.0" cy="23.3" r="7"/>
+          <g class="mlabels"><text x="34.0" y="222">Jan</text><text x="87.6" y="222">Feb</text><text x="141.3" y="222">Mar</text><text x="194.9" y="222">Apr</text><text x="248.5" y="222">May</text><text x="302.2" y="222">Jun</text><text x="355.8" y="222">Jul</text><text x="409.5" y="222">Aug</text><text x="463.1" y="222">Sep</text><text x="516.7" y="222">Oct</text><text x="570.4" y="222">Nov</text><text x="624.0" y="222">Dec</text></g>
+        </svg>
+        <p class="res-note" data-en="Index values from my BioCham sales reports, as shared on LinkedIn; monthly points are read from the report chart." data-ar="قيم مؤشرات من تقارير مبيعاتي في BioCham المنشورة على LinkedIn؛ النقاط الشهرية مقروءة من الرسم البياني للتقرير.">Index values from my BioCham sales reports, as shared on LinkedIn; monthly points are read from the report chart.</p>
+      </div>
+    </article>
+  </section>
 
-      <div class="t-node reveal">
-        <span class="t-dot"></span>
-        <div class="t-year" data-en="Nov 2025 — Today" data-ar="نوفمبر 2025 — اليوم">Nov 2025 — Today</div>
-        <h3 data-en="Senior Sales Marketing Manager, Bergham United Investment" data-ar="Senior Sales Marketing Manager، Bergham United Investment">Senior Sales Marketing Manager, Bergham United Investment</h3>
-        <p data-en="Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom." data-ar="أقود استراتيجية المبيعات والتسويق لمصنّع أثاث خشبي: بنيت بنية المبيعات من الصفر، وأعزّز حضور المنتجات عبر المعارض والشراكات الإعلامية، وأشرف على Lord Casa، معرض العلامة التجارية.">Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom.</p>
-      </div>
+  <section id="work" class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow" data-en="Work" data-ar="أعمال">Work</p>
+      <h2 data-en="Marketing I've produced" data-ar="تسويق نفّذته بنفسي">Marketing I've produced</h2>
+      <p data-en="Proof beyond the CV: reels and campaigns I directed and presented for Lord Casa." data-ar="دليل أبعد من السيرة الذاتية: ريلز وحملات أدرتها وقدّمتها لـ Lord Casa.">Proof beyond the CV: reels and campaigns I directed and presented for Lord Casa.</p>
+    </div>
+
+    <div class="work-grid reveal">
+      <article class="work-card work-reel">
+        <div class="work-media">
+          <div class="phone">
+            <video src="work/lordcasa-national-day.mp4" poster="work/lordcasa-national-day-poster.jpg" muted loop playsinline preload="metadata" aria-label="Lord Casa National Day offer reel"></video>
+            <button class="sound-btn" type="button" data-en="Tap for sound" data-ar="اضغط للصوت">Tap for sound</button>
+          </div>
+        </div>
+        <div class="work-body">
+          <div class="work-tag" data-en="Instagram reel · Lord Casa" data-ar="ريل إنستغرام · Lord Casa">Instagram reel · Lord Casa</div>
+          <h3 data-en="National Day offer" data-ar="عرض العيد الوطني">National Day offer</h3>
+          <p data-en="An on-camera offer reel filmed in the showroom, with me presenting the National Day deal to customers." data-ar="ريل عرض مصوّر داخل المعرض، أقدّم فيه عرض العيد الوطني للعملاء بنفسي.">An on-camera offer reel filmed in the showroom, with me presenting the National Day deal to customers.</p>
+          <a class="work-link" href="https://www.instagram.com/reel/Df8Wx2ctI5G/" target="_blank" rel="noopener" data-en="Watch on Instagram ↗" data-ar="شاهده على Instagram ↗">Watch on Instagram ↗</a>
+        </div>
+      </article>
+
+      <article class="work-card work-reel">
+        <div class="work-media">
+          <div class="phone">
+            <video src="work/lordcasa-showcase.mp4" poster="work/lordcasa-showcase-poster.jpg" muted loop playsinline preload="metadata" aria-label="Lord Casa product showcase reel"></video>
+            <button class="sound-btn" type="button" data-en="Tap for sound" data-ar="اضغط للصوت">Tap for sound</button>
+          </div>
+        </div>
+        <div class="work-body">
+          <div class="work-tag" data-en="Instagram reel · Lord Casa" data-ar="ريل إنستغرام · Lord Casa">Instagram reel · Lord Casa</div>
+          <h3 data-en="Product showcase" data-ar="عرض المنتجات">Product showcase</h3>
+          <p data-en="Presenting showroom pieces on camera, from the vanity to the majlis set, with a follow-and-comment call-to-action." data-ar="أقدّم قطع المعرض أمام الكاميرا، من التسريحة إلى طقم المجلس، مع دعوة للمتابعة والتعليق.">Presenting showroom pieces on camera, from the vanity to the majlis set, with a follow-and-comment call-to-action.</p>
+          <a class="work-link" href="https://www.instagram.com/reel/DfSWQ8ZAp1u/" target="_blank" rel="noopener" data-en="Watch on Instagram ↗" data-ar="شاهده على Instagram ↗">Watch on Instagram ↗</a>
+        </div>
+      </article>
+
+      <article class="work-card work-reel">
+        <div class="work-media">
+          <div class="phone">
+            <video src="work/lordcasa-reel.mp4" poster="work/lordcasa-reel-poster.jpg" muted loop playsinline preload="metadata" aria-label="Lord Casa crib giveaway reel"></video>
+            <button class="sound-btn" type="button" data-en="Tap for sound" data-ar="اضغط للصوت">Tap for sound</button>
+          </div>
+        </div>
+        <div class="work-body">
+          <div class="work-tag" data-en="Instagram reel · Lord Casa" data-ar="ريل إنستغرام · Lord Casa">Instagram reel · Lord Casa</div>
+          <h3 data-en="Crib giveaway campaign" data-ar="حملة مسابقة سرير الأطفال">Crib giveaway campaign</h3>
+          <p data-en="Concept and direction for a giveaway reel: a hook in the first second, product callouts, and a follow call-to-action." data-ar="فكرة وإخراج ريل مسابقة: افتتاحية جاذبة من أول ثانية، إبراز لمزايا المنتج، ودعوة للمتابعة.">Concept and direction for a giveaway reel: a hook in the first second, product callouts, and a follow call-to-action.</p>
+          <a class="work-link" href="https://www.instagram.com/lordcasafurniture/" target="_blank" rel="noopener" data-en="Lord Casa on Instagram ↗" data-ar="Lord Casa على Instagram ↗">Lord Casa on Instagram ↗</a>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -491,13 +834,24 @@
         <p data-en="Open to conversations on partnerships, market entry, and brand growth across the region." data-ar="منفتح على نقاشات حول الشراكات، دخول الأسواق، ونمو العلامات التجارية بالمنطقة.">Open to conversations on partnerships, market entry, and brand growth across the region.</p>
       </div>
       <div class="contact-cta">
-        <a class="btn" href="https://wa.me/96879178787" target="_blank" rel="noopener" data-en="WhatsApp ↗" data-ar="واتساب ↗">WhatsApp ↗</a>
+        <a class="btn" href="https://wa.me/96879178787" data-wa target="_blank" rel="noopener" data-en="WhatsApp ↗" data-ar="واتساب ↗">WhatsApp ↗</a>
+        <a class="btn ghost" href="ghefar-saqer.vcf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span data-en="Save my contact" data-ar="احفظ رقمي">Save my contact</span></a>
         <a class="btn ghost" href="mailto:gifara.saqer@gmail.com" data-en="Email ↗" data-ar="إيميل ↗">Email ↗</a>
         <a class="btn ghost" href="https://www.linkedin.com/in/ghefar-saqer/" target="_blank" rel="noopener" data-en="Connect on LinkedIn ↗" data-ar="تواصل عبر LinkedIn ↗">Connect on LinkedIn ↗</a>
       </div>
     </div>
+    <div class="signature reveal" aria-label="Ghefar Abou Saqer">
+      <span class="sig-ink">Ghefar Abou Saqer</span>
+      <span class="sig-line" aria-hidden="true"></span>
+      <span class="sig-cap" data-en="Senior Sales &amp; Marketing Manager · Muscat" data-ar="مدير أول للمبيعات والتسويق · مسقط">Senior Sales &amp; Marketing Manager · Muscat</span>
+    </div>
   </section>
 </main>
+
+<div class="float-dock" id="floatDock">
+  <a class="fd-btn fd-vc" href="ghefar-saqer.vcf" aria-label="Save contact"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span class="fd-tip" data-en="Save contact" data-ar="حفظ جهة الاتصال">Save contact</span></a>
+  <a class="fd-btn fd-wa" href="https://wa.me/96879178787" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.29Z"/></svg><span class="fd-tip" data-en="Chat on WhatsApp" data-ar="راسلني على واتساب">Chat on WhatsApp</span></a>
+</div>
 
 <footer class="wrap">
   <div class="foot-bar">
@@ -511,6 +865,9 @@
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -518,39 +875,50 @@
   var body = document.body;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---- scramble/decode text effect ---- */
-  var LATIN_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  var ARABIC_GLYPHS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
-  function scrambleInto(el, finalText, lang){
-    if(reduceMotion){ el.textContent = finalText; return; }
-    var glyphs = lang === 'ar' ? ARABIC_GLYPHS : LATIN_GLYPHS;
-    var chars = finalText.split('');
-    var frame = 0;
-    var totalFrames = 22;
-    var lockStep = totalFrames / chars.length;
-    if(el._scrambleTimer) clearInterval(el._scrambleTimer);
-    el._scrambleTimer = setInterval(function(){
-      frame++;
-      var lockedCount = Math.min(chars.length, Math.floor(frame / lockStep));
-      var out = '';
-      for(var i=0;i<chars.length;i++){
-        if(chars[i] === ' '){ out += ' '; continue; }
-        if(i < lockedCount){ out += chars[i]; }
-        else { out += glyphs[Math.floor(Math.random()*glyphs.length)]; }
-      }
-      el.textContent = out;
-      if(lockedCount >= chars.length){
-        clearInterval(el._scrambleTimer);
-        el.textContent = finalText;
-      }
-    }, 32);
+  var header = document.querySelector('header');
+  var hero = document.querySelector('.hero');
+  var heroCopy = document.getElementById('heroCopy');
+  var heroName = document.getElementById('heroName');
+  var heroVideoEl = document.getElementById('heroVideo');
+  var nameFirst = document.getElementById('nameFirst');
+  var nameLast = document.getElementById('nameLast');
+  var hasGsap = !!(window.gsap && window.ScrollTrigger);
+  if(hasGsap) gsap.registerPlugin(ScrollTrigger);
+
+  function setHeaderVar(){ root.style.setProperty('--hh', header.offsetHeight + 'px'); }
+  setHeaderVar();
+  window.addEventListener('resize', setHeaderVar);
+
+  /* ---- kinetic name: Latin letters split one per span; Arabic stays whole so letters keep joining ---- */
+  function splitChars(t){
+    return t.split('').map(function(c){ return c === ' ' ? '<span class="ch sp"> </span>' : '<span class="ch">' + c + '</span>'; }).join('');
+  }
+  function renderName(lang){
+    var f = nameFirst.getAttribute('data-name-' + lang), l = nameLast.getAttribute('data-name-' + lang);
+    if(lang === 'ar'){
+      nameFirst.innerHTML = '<span class="ch">' + f + '</span>';
+      nameLast.innerHTML = '<span class="ch">' + l + '</span><span class="uline"></span>';
+    } else {
+      nameFirst.innerHTML = splitChars(f);
+      nameLast.innerHTML = splitChars(l) + '<span class="uline"></span>';
+    }
+    heroName.setAttribute('aria-label', f + ' ' + l);
+  }
+  function heroIntro(){
+    if(!hasGsap || reduceMotion) return;
+    gsap.fromTo(heroName.querySelectorAll('.ch'),
+      {yPercent:115, opacity:0, rotate:6},
+      {yPercent:0, opacity:1, rotate:0, duration:1.15, ease:'expo.out', stagger:0.045, delay:0.15});
+    gsap.fromTo(heroName.querySelector('.uline'), {scaleX:0}, {scaleX:1, duration:1.2, ease:'expo.inOut', delay:0.7});
   }
 
   /* ---- language toggle ---- */
   var langBtn = document.getElementById('langToggle');
   var texts = document.querySelectorAll('[data-en]');
-  var nameFirst = document.getElementById('nameFirst');
-  var nameLast = document.getElementById('nameLast');
+  var WA_MSG = {
+    en: 'Hi Ghefar, I came across your portfolio and would like to connect.',
+    ar: 'مرحبا غيفار، شفت موقعك وحابب نتواصل.'
+  };
   var current = 'en';
   try { current = localStorage.getItem('gs_lang') || 'en'; } catch(e){}
 
@@ -571,18 +939,21 @@
       body.classList.remove('lang-ar');
       langBtn.textContent = 'العربية';
     }
+    document.querySelectorAll('[data-wa]').forEach(function(a){
+      a.href = 'https://wa.me/96879178787?text=' + encodeURIComponent(WA_MSG[lang]);
+    });
     try { localStorage.setItem('gs_lang', lang); } catch(e){}
-    if(nameFirst) scrambleInto(nameFirst, nameFirst.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'), lang);
-    if(nameLast) scrambleInto(nameLast, nameLast.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'), lang);
+    renderName(lang);
   }
 
   langBtn.addEventListener('click', function(){
     var next = current === 'ar' ? 'en' : 'ar';
-    if(reduceMotion){ applyLang(next); return; }
+    if(reduceMotion){ applyLang(next); if(window.__motion) window.__motion.rebuild(); return; }
     body.style.transition = 'opacity .18s ease';
     body.style.opacity = '0';
     setTimeout(function(){
       applyLang(next);
+      if(window.__motion) window.__motion.rebuild();
       body.style.opacity = '1';
     }, 180);
   });
@@ -613,7 +984,7 @@
      "below viewport" to "above viewport" between two IO sampling passes,
      so it never crosses the intersection threshold and stays hidden forever.
      Checking the rect directly on every scroll frame has no such gap. */
-  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal, .t-node, .region-chip'));
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal, .region-chip'));
   revealEls.forEach(function(el, i){ el.style.transitionDelay = (i % 6) * 60 + 'ms'; });
   if(reduceMotion){
     revealEls.forEach(function(el){ el.classList.add('in'); });
@@ -642,9 +1013,7 @@
     checkReveal();
   }
 
-  /* ---- scroll-scrubbed fills (timeline + regions track live scroll position) ---- */
-  var timeline = document.getElementById('timeline');
-  var timelineFill = document.getElementById('timelineFill');
+  /* ---- scroll-scrubbed fill: the regions line tracks live scroll position ---- */
   var regionRow = document.getElementById('regionRow');
   var regionFill = document.getElementById('regionFill');
 
@@ -656,9 +1025,6 @@
     return Math.max(0, Math.min(1, passed / total));
   }
   function updateScrub(){
-    if(timeline && timelineFill){
-      timelineFill.style.height = (reduceMotion ? 100 : Math.round(scrubProgress(timeline) * 100)) + '%';
-    }
     if(regionRow && regionFill){
       regionFill.style.width = (reduceMotion ? 100 : Math.round(scrubProgress(regionRow) * 100)) + '%';
     }
@@ -688,7 +1054,7 @@
     });
   }
 
-  /* ---- hero video: the generated regional-network clip, paused on a still frame when reduced motion is requested ---- */
+  /* ---- hero video: paused on its first frame when reduced motion is requested ---- */
   (function heroVideo(){
     var video = document.getElementById('heroVideo');
     if(!video) return;
@@ -701,19 +1067,178 @@
     if(playPromise && playPromise.catch) playPromise.catch(function(){ /* autoplay blocked; video still shows first frame */ });
   })();
 
+
+  /* ---- floating dock: appears once the hero is behind you ---- */
+  var dock = document.getElementById('floatDock');
+  function updateDock(){ dock.classList.toggle('show', (window.scrollY || 0) > window.innerHeight * 0.55); }
+  window.addEventListener('scroll', updateDock, { passive: true });
+  updateDock();
+
+  /* ---- work reels: each plays only while on screen; sound on tap, one reel at a time ---- */
+  var reels = Array.prototype.slice.call(document.querySelectorAll('.phone video'));
+  if(reels.length){
+    var reelTick = false;
+    function checkReels(){
+      reels.forEach(function(v){
+        var r = v.getBoundingClientRect();
+        var visible = r.top < window.innerHeight * 0.9 && r.bottom > window.innerHeight * 0.1;
+        if(visible && v.paused && !reduceMotion){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }
+        else if(!visible && !v.paused){ v.pause(); }
+      });
+      reelTick = false;
+    }
+    window.addEventListener('scroll', function(){ if(!reelTick){ reelTick = true; requestAnimationFrame(checkReels); } }, { passive: true });
+    checkReels();
+    reels.forEach(function(v){
+      var btn = v.parentNode.querySelector('.sound-btn');
+      btn.addEventListener('click', function(){
+        var turnOn = v.muted;
+        reels.forEach(function(o){ o.muted = true; o.parentNode.querySelector('.sound-btn').classList.remove('on'); });
+        if(turnOn){
+          v.muted = false;
+          if(v.paused) v.play();
+          btn.classList.add('on');
+        }
+      });
+    });
+  }
+
+  /* ---- spotlight + 3D tilt on cards (mouse only) ---- */
+  if(!reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+    document.querySelectorAll('.venture, .pillar, .hj-card, .work-card').forEach(function(card){
+      card.classList.add('spot');
+      var tilt = card.classList.contains('venture') || card.classList.contains('work-card');
+      card.addEventListener('pointermove', function(e){
+        var r = card.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        card.style.setProperty('--mx', x + 'px');
+        card.style.setProperty('--my', y + 'px');
+        if(tilt){
+          var rx = ((y / r.height) - 0.5) * -6, ry = ((x / r.width) - 0.5) * 6;
+          card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
+        }
+      });
+      card.addEventListener('pointerleave', function(){ if(tilt) card.style.transform = ''; });
+    });
+  }
+
+  /* ---- smooth scrolling + scroll-driven motion ---- */
+  var lenis = null;
+  if(window.Lenis && !reduceMotion){
+    lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    if(hasGsap){
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add(function(t){ lenis.raf(t * 1000); });
+      gsap.ticker.lagSmoothing(0);
+    } else {
+      (function raf(t){ lenis.raf(t); requestAnimationFrame(raf); })(0);
+    }
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var target = document.querySelector(a.getAttribute('href'));
+      if(!target || !lenis) return;
+      e.preventDefault();
+      lenis.scrollTo(target, { offset: -header.offsetHeight });
+    });
+  });
+
+  if(hasGsap && !reduceMotion){
+    var hj = document.getElementById('hj');
+    var hjTrack = document.getElementById('hjTrack');
+    var hjYear = document.getElementById('hjYear');
+    var hjFill = document.getElementById('hjFill');
+    var journey = document.getElementById('journey');
+    var mm = null;
+
+    function setupMotion(){
+      mm = gsap.matchMedia();
+      mm.add('(min-width: 901px)', function(){
+        var hh = header.offsetHeight;
+        var rtl = root.getAttribute('dir') === 'rtl';
+
+        /* 1. cinematic hero: holds still while the portrait pushes in and the name pulls apart */
+        var canPin = hero.offsetHeight <= window.innerHeight - hh + 4;
+        var uline = heroName.querySelector('.uline');
+        var tl = gsap.timeline({ scrollTrigger: {
+          trigger: hero, start: 'top ' + hh + 'px', end: '+=' + Math.round(window.innerHeight * (canPin ? 0.8 : 0.9)),
+          pin: canPin, scrub: 0.8, anticipatePin: 1, invalidateOnRefresh: true
+        }});
+        tl.to(heroVideoEl, { scale: 1.16, xPercent: rtl ? 7 : -7, opacity: 0.68, ease: 'none', duration: 1 }, 0);
+        [nameFirst, nameLast].forEach(function(line){
+          var cs = line.querySelectorAll('.ch');
+          tl.to(cs, {
+            x: function(i){ return i * 15 * (rtl ? -1 : 1); },
+            y: function(i){ return (i % 2 ? -1 : 1) * 12; },
+            ease: 'none', duration: 0.8
+          }, 0.05);
+        });
+        tl.to(uline, { width: function(){ return heroCopy.querySelector('.role-line').offsetWidth + 'px'; }, ease: 'none', duration: 0.55 }, 0);
+        tl.to(heroCopy, { y: -70, ease: 'none', duration: 1 }, 0);
+        tl.to(heroCopy, { opacity: 0, ease: 'none', duration: 0.4 }, 0.6);
+
+        /* 2. journey: vertical scroll drives the cards sideways, the big year counts along */
+        hj.classList.add('is-h');
+        journey.classList.add('pin-mode');
+        var cards = Array.prototype.slice.call(hjTrack.children);
+        var years = cards.map(function(c){ return parseInt(c.getAttribute('data-year'), 10); });
+        var n = cards.length;
+        function dist(){ return Math.max(0, hjTrack.scrollWidth - hjTrack.clientWidth); }
+        function onJourney(p){
+          var f = p * (n - 1), i0 = Math.floor(f), i1 = Math.min(n - 1, i0 + 1);
+          hjYear.textContent = Math.round(years[i0] + (years[i1] - years[i0]) * (f - i0));
+          var act = Math.round(f);
+          cards.forEach(function(c, i){ c.classList.toggle('active', i === act); });
+          hjFill.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+        }
+        gsap.to(hjTrack, {
+          x: function(){ return (root.getAttribute('dir') === 'rtl' ? 1 : -1) * dist(); },
+          ease: 'none',
+          scrollTrigger: {
+            trigger: journey, start: 'top ' + hh + 'px', end: function(){ return '+=' + dist(); },
+            pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true,
+            onUpdate: function(self){ onJourney(self.progress); }
+          }
+        });
+        onJourney(0);
+
+        return function(){
+          hj.classList.remove('is-h');
+          journey.classList.remove('pin-mode');
+          cards.forEach(function(c){ c.classList.remove('active'); });
+          hjFill.style.transform = '';
+        };
+      });
+    }
+
+    setupMotion();
+    heroIntro();
+    window.__motion = {
+      rebuild: function(){
+        if(mm) mm.revert();
+        setupMotion();
+        heroIntro();
+        ScrollTrigger.refresh();
+      }
+    };
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ ScrollTrigger.refresh(); });
+    window.addEventListener('load', function(){ ScrollTrigger.refresh(); });
+  }
+
   /* ---- count-up stats ---- */
-  var counters = document.querySelectorAll('.stat-num[data-count]');
+  var counters = document.querySelectorAll('[data-count]');
   function animateCount(el){
     var target = parseInt(el.getAttribute('data-count'), 10) || 0;
     var suffix = el.getAttribute('data-suffix') || '';
-    if(reduceMotion){ el.textContent = target + suffix; return; }
+    var prefix = el.getAttribute('data-prefix') || '';
+    if(reduceMotion){ el.textContent = prefix + target + suffix; return; }
     var start = null;
-    var duration = 1100;
+    var duration = target > 50 ? 1800 : 1100;
     function step(ts){
       if(start === null) start = ts;
       var progress = Math.min((ts - start) / duration, 1);
       var eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = Math.round(eased * target) + suffix;
+      el.textContent = prefix + Math.round(eased * target) + suffix;
       if(progress < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
