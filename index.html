@@ -38,8 +38,7 @@
   }
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
-  /* clip, not hidden: hidden turns <body> into a scroll box and breaks the sticky header */
-  html, body{overflow-x:clip;}
+  html, body{overflow-x:hidden;}
   body{
     margin:0;background:var(--bg);color:var(--ink);
     font-family:var(--font-body);
@@ -121,10 +120,8 @@
   /* magnetic buttons */
   .btn{will-change:transform;}
 
-  /* kinetic name: each Latin letter is its own span so it can move on its own */
-  .name-line{display:inline-block;}
-  .headline .ch{display:inline-block;will-change:transform;}
-  .headline .ch.sp{width:.26em;}
+  /* scramble headline: avoid layout shift while characters resolve */
+  .scramble{display:inline-block;font-variant-ligatures:none;}
 
   /* ---------- header ---------- */
   header{
@@ -175,12 +172,6 @@
 
   /* ---------- hero ---------- */
   .hero{padding-top:76px;padding-bottom:54px;}
-  @media (min-width:901px){
-    .hero.wrap{min-height:calc(100svh - var(--hh,79px));display:flex;flex-direction:column;justify-content:center;padding-top:40px;padding-bottom:40px;}
-  }
-  .hero-copy{will-change:transform;}
-  .stats-band{padding:4px 0 24px;}
-  .stats-band .stat-strip{margin-top:0;}
   .hero-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:40px;}
   .status-pill{
     display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;
@@ -191,8 +182,10 @@
   .kicker{font-size:19px;color:var(--ink-dim);margin-bottom:8px;}
   .headline{font-size:clamp(3rem,8.4vw,6rem);letter-spacing:-.01em;}
   .headline .line2{color:var(--accent);display:block;position:relative;width:fit-content;}
-  .uline{position:absolute;bottom:.08em;inset-inline-start:0;height:.06em;width:100%;background:var(--accent);transform-origin:left center;pointer-events:none;}
-  [dir="rtl"] .uline{transform-origin:right center;}
+  .headline .line2::after{
+    content:"";position:absolute;bottom:.08em;inset-inline-start:0;height:.06em;width:0%;
+    background:var(--accent);animation:drawLine 1s cubic-bezier(.22,.61,.36,1) .9s forwards;
+  }
   .role-line{
     font-family:var(--font-mono);font-size:15px;letter-spacing:.03em;color:var(--ink-dim);
     margin-top:18px;padding-top:18px;border-top:1px solid var(--line);max-width:640px;
@@ -211,50 +204,36 @@
   }
 
   /* ---------- section shell ---------- */
-  section{padding:64px 0;scroll-margin-top:80px;}
+  section{padding:64px 0;}
   .section-head{max-width:620px;margin-bottom:52px;}
   .section-head h2{font-size:clamp(2.1rem,4.2vw,3.1rem);}
   .section-head p{margin-top:14px;color:var(--ink-dim);font-size:16px;line-height:1.65;}
 
-  /* ---------- journey: cards that slide sideways while you scroll (desktop) ---------- */
+  /* ---------- journey / timeline ---------- */
+  .timeline{position:relative;padding-inline-start:44px;}
+  .timeline::before{
+    content:"";position:absolute;inset-inline-start:6px;top:6px;bottom:6px;width:1px;
+    background:var(--line);
+  }
+  .timeline-fill{
+    position:absolute;inset-inline-start:6px;top:6px;width:1px;height:0%;
+    background:var(--accent);transition:height 1.4s cubic-bezier(.22,.61,.36,1);
+  }
+  .t-node{position:relative;padding-bottom:48px;}
+  .t-node:last-child{padding-bottom:0;}
+  .t-dot{
+    position:absolute;inset-inline-start:-44px;top:4px;width:13px;height:13px;border-radius:50%;
+    background:var(--surface);border:2px solid var(--line);transition:border-color .5s ease, background .5s ease;
+  }
+  .t-node.in .t-dot{border-color:var(--accent);background:var(--accent);}
   .t-year{font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;}
-  .hj{position:relative;}
-  .hj-track{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
-  .hj-card{
-    position:relative;overflow:hidden;background:color-mix(in srgb, var(--surface) 86%, transparent);
-    border:1px solid var(--line);padding:28px 26px 26px;
-    transition:border-color .35s ease, opacity .35s ease, background .35s ease;
-  }
-  .hj-card::before{
-    content:"";position:absolute;top:0;inset-inline:0;height:2px;background:var(--accent);
-    transform:scaleX(0);transform-origin:left center;transition:transform .6s cubic-bezier(.2,.8,.2,1);
-  }
-  [dir="rtl"] .hj-card::before{transform-origin:right center;}
-  .hj-card:hover::before, .hj-card.active::before{transform:scaleX(1);}
-  .hj-idx{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--ink-dim);margin-bottom:22px;}
-  .hj-card h3{font-size:clamp(1.3rem,2.2vw,1.65rem);margin-bottom:10px;}
-  .hj-card p{color:var(--ink-dim);font-size:14.5px;line-height:1.65;}
-  .hj-year, .hj-progress{display:none;}
-
-  .hj.is-h .hj-track{display:flex;flex-wrap:nowrap;gap:24px;will-change:transform;}
-  .hj.is-h .hj-card{flex:0 0 400px;opacity:.5;}
-  .hj.is-h .hj-card.active{opacity:1;border-color:color-mix(in srgb, var(--accent) 55%, var(--line));background:color-mix(in srgb, var(--surface-2) 92%, transparent);}
-  .hj.is-h .hj-year{
-    display:block;position:absolute;z-index:0;inset-inline-end:0;top:-.5em;pointer-events:none;
-    font-family:'Spectral', Georgia, serif;font-weight:700;font-size:clamp(6rem,14vw,11.5rem);line-height:1;
-    color:transparent;-webkit-text-stroke:1px color-mix(in srgb, var(--accent) 50%, transparent);
-    font-variant-numeric:tabular-nums;opacity:.6;
-  }
-  .hj.is-h .hj-progress{display:block;margin-top:34px;height:1px;background:var(--line);position:relative;}
-  .hj-progress i{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center;}
-  [dir="rtl"] .hj-progress i{transform-origin:right center;}
-  #journey.pin-mode{min-height:calc(100svh - var(--hh,79px));display:flex;flex-direction:column;justify-content:center;padding-block:40px;}
-  #journey.pin-mode .section-head{margin-bottom:clamp(70px,8vw,104px);}
+  .t-node h3{font-size:clamp(1.4rem,2.6vw,1.9rem);margin-bottom:8px;}
+  .t-node p{color:var(--ink-dim);font-size:15px;line-height:1.65;max-width:56ch;}
 
   /* ---------- focus pillars ---------- */
   .pillar-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
   @media (max-width:880px){.pillar-grid{grid-template-columns:1fr;}}
-  .pillar{background:var(--surface);padding:32px 28px;position:relative;overflow:hidden;}
+  .pillar{background:var(--surface);padding:32px 28px;}
   .pillar-num{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin-bottom:20px;}
   .pillar h3{font-size:24px;margin-bottom:12px;}
   .pillar p{color:var(--ink-dim);font-size:14.5px;line-height:1.65;}
@@ -320,65 +299,6 @@
   .foot-links{display:flex;gap:20px;}
   .foot-links a{text-decoration:none;color:var(--ink-dim);}
   .foot-links a:hover{color:var(--accent);}
-
-  /* ---------- work: marketing I've produced ---------- */
-  .work-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px;}
-  .work-col{display:grid;gap:24px;}
-  @media (max-width:900px){.work-grid{grid-template-columns:1fr;}}
-  .work-card{position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);transition:border-color .3s ease, transform .3s ease;}
-  .work-card:hover{border-color:color-mix(in srgb, var(--accent) 60%, var(--line));}
-  .work-media{position:relative;overflow:hidden;background:#101b30;}
-  .work-media img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.7,.2,1);}
-  .work-card:hover .work-media img{transform:scale(1.05);}
-  .work-reel .work-media{display:flex;justify-content:center;padding:34px 20px 0;background:radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 62%), #13203a;}
-  .phone{position:relative;width:min(260px,72%);aspect-ratio:9/16;border:8px solid #0a1120;border-bottom:0;border-radius:34px 34px 0 0;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);}
-  .phone video{display:block;width:100%;height:100%;object-fit:cover;}
-  .sound-btn{position:absolute;bottom:14px;inset-inline-end:12px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;background:rgba(11,21,38,.72);color:#fff;border:1px solid color-mix(in srgb, var(--accent) 60%, transparent);padding:7px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px);}
-  .sound-btn.on{background:var(--accent);color:var(--accent-ink);}
-  .browser-bar{display:flex;align-items:center;gap:6px;height:30px;padding-inline:12px;background:#0f192c;border-bottom:1px solid var(--line);}
-  .browser-bar i{width:9px;height:9px;border-radius:50%;background:#3d4f74;}
-  .browser-bar span{margin-inline-start:10px;font-family:'IBM Plex Mono', monospace;font-size:10.5px;color:var(--ink-dim);direction:ltr;}
-  .work-body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:10px;flex:1;}
-  .work-tag{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);}
-  .work-body h3{font-size:22px;}
-  .work-body p{color:var(--ink-dim);font-size:14.5px;line-height:1.6;flex:1;}
-  .work-link{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;border-top:1px solid var(--line);padding-top:12px;}
-  .work-link:hover{color:var(--accent);}
-  body.lang-ar .work-tag, body.lang-ar .work-link, body.lang-ar .sound-btn{letter-spacing:0;text-transform:none;}
-
-  /* ---------- floating WhatsApp + save-contact dock ---------- */
-  .float-dock{position:fixed;bottom:22px;inset-inline-end:22px;z-index:55;display:flex;flex-direction:column;align-items:center;gap:12px;
-    opacity:0;transform:translateY(18px) scale(.9);pointer-events:none;transition:opacity .45s cubic-bezier(.2,.8,.2,1), transform .45s cubic-bezier(.2,.8,.2,1);}
-  .float-dock.show{opacity:1;transform:none;pointer-events:auto;}
-  .fd-btn{position:relative;display:grid;place-items:center;border-radius:50%;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.38);transition:transform .2s ease;}
-  .fd-btn:hover{transform:translateY(-2px) scale(1.04);}
-  .fd-wa{width:56px;height:56px;background:var(--accent);color:var(--accent-ink);}
-  .fd-wa::before{content:"";position:absolute;inset:0;border-radius:50%;animation:waRing 2.6s ease-out infinite;}
-  @keyframes waRing{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);}100%{box-shadow:0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent);}}
-  .fd-vc{width:46px;height:46px;background:color-mix(in srgb, var(--surface-2) 92%, transparent);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(8px);}
-  .fd-tip{position:absolute;top:50%;inset-inline-end:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;
-    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:6px 10px;opacity:0;pointer-events:none;transition:opacity .2s ease;}
-  .fd-btn:hover .fd-tip, .fd-btn:focus-visible .fd-tip{opacity:1;}
-  @media (max-width:640px){.float-dock{bottom:16px;inset-inline-end:16px;} .fd-wa{width:52px;height:52px;}}
-  .btn svg{flex:none;}
-
-  /* ---------- luxury touches ---------- */
-  .spot::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s ease;
-    background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);}
-  .spot:hover::after{opacity:1;}
-  .section-head h2{
-    background:linear-gradient(100deg, var(--ink) 0%, var(--ink) 42%, var(--accent-2) 50%, var(--ink) 58%, var(--ink) 100%);
-    background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .section-head.in h2{animation:sheen 1.7s .25s cubic-bezier(.4,0,.2,1) both;}
-  @keyframes sheen{from{background-position:100% 0;}to{background-position:0 0;}}
-  @media (min-width:901px) and (hover:hover){
-    body::after{content:"";position:fixed;inset:0;z-index:70;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
-      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");}
-  }
-  html.lenis, html.lenis body{height:auto;}
-  .lenis.lenis-smooth{scroll-behavior:auto !important;}
-  .lenis.lenis-stopped{overflow:hidden;}
 </style>
 </head>
 <body>
@@ -390,7 +310,6 @@
     <div class="logo">G<span>.</span>SAQER</div>
     <nav class="navlinks">
       <a href="#journey" data-en="Journey" data-ar="المسيرة">Journey</a>
-      <a href="#work" data-en="Work" data-ar="أعمال">Work</a>
       <a href="#focus" data-en="Focus" data-ar="التركيز">Focus</a>
       <a href="#ventures" data-en="Ventures" data-ar="المشاريع">Ventures</a>
       <a href="#contact" data-en="Contact" data-ar="تواصل">Contact</a>
@@ -406,32 +325,28 @@
   <section class="hero wrap">
     <video class="hero-video" id="heroVideo" src="hero-video.mp4" poster="hero-poster.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
     <div class="hero-video-wash" aria-hidden="true"></div>
-    <div class="hero-copy" id="heroCopy">
-      <div class="hero-top rise-in" style="animation-delay:.02s">
-        <div class="status-pill"><span class="dot-live"></span><span data-en="Muscat, Oman" data-ar="مسقط، عُمان">Muscat, Oman</span></div>
-        <div class="status-pill mono" data-en="10+ Years · B2B Sales &amp; GTM" data-ar="+10 سنوات · مبيعات B2B واستراتيجيات دخول السوق">10+ Years · B2B Sales &amp; GTM</div>
-      </div>
-
-      <p class="kicker rise-in" style="animation-delay:.12s" data-en="Hi, I'm" data-ar="أهلاً، أنا">Hi, I'm</p>
-      <h1 class="headline" id="heroName" aria-label="Ghefar Abou Saqer">
-        <span class="name-line" id="nameFirst" aria-hidden="true" data-name-en="Ghefar" data-name-ar="غيفار">Ghefar</span>
-        <span class="name-line line2" id="nameLast" aria-hidden="true" data-name-en="Abou Saqer" data-name-ar="أبو صقر">Abou Saqer<span class="uline"></span></span>
-      </h1>
-
-      <p class="role-line rise-in" style="animation-delay:.34s" data-en="Senior Sales Marketing Manager · Bergham United Investment" data-ar="Senior Sales Marketing Manager · Bergham United Investment">Senior Sales Marketing Manager · Bergham United Investment</p>
-
-      <p class="sub rise-in" style="animation-delay:.44s" data-en="I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom." data-ar="أبني استراتيجيات دخول السوق، وشراكات B2B، وحضور العلامات التجارية عبر بلاد الشام والخليج — من أرضية المصنع إلى معرض العملاء.">I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom.</p>
-
-      <div class="hero-cta rise-in" style="animation-delay:.54s">
-        <a href="#journey" class="btn" data-en="See the journey ↓" data-ar="المسيرة المهنية ↓">See the journey ↓</a>
-        <a href="Ghefar-Abou-Saqer-CV.pdf" download class="btn ghost" data-en="Download CV (PDF)" data-ar="تحميل السيرة الذاتية (PDF)">Download CV (PDF)</a>
-        <a href="ghefar-saqer.vcf" class="btn ghost"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span data-en="Save contact" data-ar="حفظ جهة الاتصال">Save contact</span></a>
-      </div>
+    <div class="hero-top rise-in" style="animation-delay:.02s">
+      <div class="status-pill"><span class="dot-live"></span><span data-en="Muscat, Oman" data-ar="مسقط، عُمان">Muscat, Oman</span></div>
+      <div class="status-pill mono" data-en="10+ Years · B2B Sales &amp; GTM" data-ar="+10 سنوات · مبيعات B2B واستراتيجيات دخول السوق">10+ Years · B2B Sales &amp; GTM</div>
     </div>
-  </section>
 
-  <section class="stats-band wrap" aria-label="Key figures">
-    <div class="stat-strip reveal">
+    <p class="kicker rise-in" style="animation-delay:.12s" data-en="Hi, I'm" data-ar="أهلاً، أنا">Hi, I'm</p>
+    <h1 class="headline rise-in" style="animation-delay:.2s">
+      <span class="scramble" id="nameFirst" data-en="Ghefar" data-ar="غيفار">Ghefar</span>
+      <span class="line2 scramble" id="nameLast" data-en="Abou Saqer" data-ar="أبو صقر">Abou Saqer</span>
+    </h1>
+
+    <p class="role-line rise-in" style="animation-delay:.34s" data-en="Senior Sales Marketing Manager · Bergham United Investment" data-ar="Senior Sales Marketing Manager · Bergham United Investment">Senior Sales Marketing Manager · Bergham United Investment</p>
+
+    <p class="sub rise-in" style="animation-delay:.44s" data-en="I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom." data-ar="أبني استراتيجيات دخول السوق، وشراكات B2B، وحضور العلامات التجارية عبر بلاد الشام والخليج — من أرضية المصنع إلى معرض العملاء.">I build go-to-market strategy, B2B partnerships, and brand presence across the Levant and Gulf — from factory floor to client-facing showroom.</p>
+
+    <div class="hero-cta rise-in" style="animation-delay:.54s">
+      <a href="#journey" class="btn" data-en="See the journey ↓" data-ar="المسيرة المهنية ↓">See the journey ↓</a>
+      <a href="Ghefar-Abou-Saqer-CV.pdf" download class="btn ghost" data-en="Download CV (PDF)" data-ar="تحميل السيرة الذاتية (PDF)">Download CV (PDF)</a>
+      <a href="https://www.linkedin.com/in/ghefar-saqer/" target="_blank" rel="noopener" class="btn ghost" data-en="Connect on LinkedIn" data-ar="تواصل عبر LinkedIn">Connect on LinkedIn</a>
+    </div>
+
+    <div class="stat-strip rise-in" style="animation-delay:.64s">
       <div class="stat"><div class="stat-num mono" data-count="10" data-suffix="+">0</div><div class="stat-label" data-en="Years in B2B sales, marketing &amp; GTM strategy" data-ar="سنوات في مبيعات وتسويق واستراتيجيات دخول السوق">Years in B2B sales, marketing &amp; GTM strategy</div></div>
       <div class="stat"><div class="stat-num mono" data-count="8" data-suffix="">0</div><div class="stat-label" data-en="Years with BioCham, sales representative to regional manager" data-ar="سنوات مع BioCham، من مندوب مبيعات إلى مدير إقليمي">Years with BioCham, sales representative to regional manager</div></div>
       <div class="stat"><div class="stat-num mono" data-count="3" data-suffix="">0</div><div class="stat-label" data-en="Countries reached via distribution" data-ar="دول تصل إليها شبكة التوزيع">Countries reached via distribution</div></div>
@@ -443,101 +358,45 @@
     <div class="section-head reveal">
       <p class="eyebrow" data-en="Career path" data-ar="المسار المهني">Career path</p>
       <h2 data-en="The journey so far" data-ar="المسيرة حتى الآن">The journey so far</h2>
-      <p data-en="From art teacher to sales representative, founder, and today leading sales and marketing for a manufacturer in Oman." data-ar="من مدرّس فنون إلى مندوب مبيعات ثم مؤسس شركة، واليوم أقود المبيعات والتسويق لمصنّع في عُمان.">From art teacher to sales representative, founder, and today leading sales and marketing for a manufacturer in Oman.</p>
+      <p data-en="From sales representative to founder, to leading sales and marketing for a manufacturer in Oman." data-ar="من مندوب مبيعات إلى مؤسس شركة، ثم قيادة المبيعات والتسويق لمصنّع في عُمان.">From sales representative to founder, to leading sales and marketing for a manufacturer in Oman.</p>
     </div>
 
-    <div class="hj" id="hj">
-      <div class="hj-year" id="hjYear" aria-hidden="true">2009</div>
-      <div class="hj-track" id="hjTrack">
-        <article class="hj-card reveal" data-year="2009">
-          <div class="hj-idx">01 / 06</div>
-          <div class="t-year" data-en="2009 – 2016" data-ar="2009 – 2016">2009 – 2016</div>
-          <h3 data-en="Foundations: art teacher, hotel supervisor, first sales role" data-ar="البدايات: مدرّس فنون، مشرف فندقي، وأول دور في المبيعات">Foundations: art teacher, hotel supervisor, first sales role</h3>
-          <p data-en="Taught art seasonally with Syria's Ministry of Education (2009–2021), supervised hotel operations in Damascus, and took a first sales role with Le Sura." data-ar="درّست الفنون موسميًا مع وزارة التربية السورية (2009–2021)، وأشرفت على عمليات فندقية في دمشق، ثم بدأت أول دور في المبيعات مع Le Sura.">Taught art seasonally with Syria's Ministry of Education (2009–2021), supervised hotel operations in Damascus, and took a first sales role with Le Sura.</p>
-        </article>
-        <article class="hj-card reveal" data-year="2017">
-          <div class="hj-idx">02 / 06</div>
-          <div class="t-year" data-en="2017 – 2021" data-ar="2017 – 2021">2017 – 2021</div>
-          <h3 data-en="Sales &amp; Marketing Representative, BioCham" data-ar="مندوب مبيعات وتسويق، BioCham">Sales &amp; Marketing Representative, BioCham</h3>
-          <p data-en="Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility." data-ar="بنيت علاقات مع العملاء الرئيسيين زادت المبيعات والطلبات المتكررة، ودعمت المخزون والفوترة وحضور العلامة.">Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility.</p>
-        </article>
-        <article class="hj-card reveal" data-year="2020">
-          <div class="hj-idx">03 / 06</div>
-          <div class="t-year" data-en="2020 – 2025" data-ar="2020 – 2025">2020 – 2025</div>
-          <h3 data-en="CEO &amp; Founder, Mosaic Group" data-ar="المؤسس والرئيس التنفيذي، Mosaic Group">CEO &amp; Founder, Mosaic Group</h3>
-          <p data-en="Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE." data-ar="أسّست وأدرت متجرين للتجزئة ومستودعًا للأدوية ومستحضرات التجميل مع فريق مبيعات من أكثر من 5 أشخاص، بالتوريد من موردين لبنانيين وأتراك والشحن إلى العراق وروسيا والإمارات.">Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE.</p>
-        </article>
-        <article class="hj-card reveal" data-year="2021">
-          <div class="hj-idx">04 / 06</div>
-          <div class="t-year" data-en="2021 – 2025" data-ar="2021 – 2025">2021 – 2025</div>
-          <h3 data-en="Territory Sales Manager, BioCham · Syria" data-ar="مدير مبيعات المنطقة، BioCham · سوريا">Territory Sales Manager, BioCham · Syria</h3>
-          <p data-en="Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics." data-ar="أدرت عمليات المبيعات والمشتريات عبر سوريا ولبنان وروسيا والعراق، وقدت فريقًا من الكوادر الطبية والمبيعات، وأشرفت على المخزون والتدفق النقدي واللوجستيات.">Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics.</p>
-        </article>
-        <article class="hj-card reveal" data-year="2025">
-          <div class="hj-idx">05 / 06</div>
-          <div class="t-year" data-en="2025 – 2026" data-ar="2025 – 2026">2025 – 2026</div>
-          <h3 data-en="Regional Sales Manager, BioCham · Oman" data-ar="مدير مبيعات إقليمي، BioCham · عُمان">Regional Sales Manager, BioCham · Oman</h3>
-          <p data-en="Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution." data-ar="قدت مبيعات وتوزيع B2B عبر قطاعات الأدوية ومستحضرات التجميل والجملة والتجزئة في عُمان — شراكات واتفاقيات تجارية وتنفيذ خطط دخول السوق.">Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution.</p>
-        </article>
-        <article class="hj-card reveal" data-year="2025">
-          <div class="hj-idx">06 / 06</div>
-          <div class="t-year" data-en="Nov 2025 — Today" data-ar="نوفمبر 2025 — اليوم">Nov 2025 — Today</div>
-          <h3 data-en="Senior Sales Marketing Manager, Bergham United Investment" data-ar="Senior Sales Marketing Manager، Bergham United Investment">Senior Sales Marketing Manager, Bergham United Investment</h3>
-          <p data-en="Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom." data-ar="أقود استراتيجية المبيعات والتسويق لمصنّع أثاث خشبي: بنيت بنية المبيعات من الصفر، وأعزّز حضور المنتجات عبر المعارض والشراكات الإعلامية، وأشرف على Lord Casa، معرض العلامة التجارية.">Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom.</p>
-        </article>
+    <div class="timeline" id="timeline">
+      <div class="timeline-fill" id="timelineFill"></div>
+
+      <div class="t-node reveal">
+        <span class="t-dot"></span>
+        <div class="t-year" data-en="2017 – 2021" data-ar="2017 – 2021">2017 – 2021</div>
+        <h3 data-en="Sales &amp; Marketing Representative, BioCham" data-ar="مندوب مبيعات وتسويق، BioCham">Sales &amp; Marketing Representative, BioCham</h3>
+        <p data-en="Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility." data-ar="بنيت علاقات مع العملاء الرئيسيين زادت المبيعات والطلبات المتكررة، ودعمت المخزون والفوترة وحضور العلامة.">Built key-client relationships that grew sales and repeat business, and supported inventory, invoicing, and brand visibility.</p>
       </div>
-      <div class="hj-progress" aria-hidden="true"><i id="hjFill"></i></div>
-    </div>
-  </section>
 
-  <section id="work" class="wrap">
-    <div class="section-head reveal">
-      <p class="eyebrow" data-en="Work" data-ar="أعمال">Work</p>
-      <h2 data-en="Marketing I've produced" data-ar="تسويق نفّذته بنفسي">Marketing I've produced</h2>
-      <p data-en="Proof beyond the CV: campaigns, content, and digital presence I directed for Bergham and Lord Casa." data-ar="دليل أبعد من السيرة الذاتية: حملات ومحتوى وحضور رقمي أدرتها لبيرغهام و Lord Casa.">Proof beyond the CV: campaigns, content, and digital presence I directed for Bergham and Lord Casa.</p>
-    </div>
+      <div class="t-node reveal">
+        <span class="t-dot"></span>
+        <div class="t-year" data-en="2020 – 2025" data-ar="2020 – 2025">2020 – 2025</div>
+        <h3 data-en="CEO &amp; Founder, Mosaic Group" data-ar="المؤسس والرئيس التنفيذي، Mosaic Group">CEO &amp; Founder, Mosaic Group</h3>
+        <p data-en="Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE." data-ar="أسّست وأدرت متجرين للتجزئة ومستودعًا للأدوية ومستحضرات التجميل مع فريق مبيعات من أكثر من 5 أشخاص، بالتوريد من موردين لبنانيين وأتراك والشحن إلى العراق وروسيا والإمارات.">Built and ran two retail stores and a pharmaceutical/cosmetic warehouse with a 5+ person sales team, sourcing from Lebanese and Turkish suppliers and shipping to Iraq, Russia, and the UAE.</p>
+      </div>
 
-    <div class="work-grid reveal">
-      <article class="work-card work-reel">
-        <div class="work-media">
-          <div class="phone">
-            <video id="workReel" src="work/lordcasa-reel.mp4" poster="work/lordcasa-reel-poster.jpg" muted loop playsinline preload="metadata" aria-label="Lord Casa crib giveaway reel"></video>
-            <button class="sound-btn" id="reelSound" type="button" data-en="Tap for sound" data-ar="اضغط للصوت">Tap for sound</button>
-          </div>
-        </div>
-        <div class="work-body">
-          <div class="work-tag" data-en="Instagram reel · Lord Casa" data-ar="ريل إنستغرام · Lord Casa">Instagram reel · Lord Casa</div>
-          <h3 data-en="Crib giveaway campaign" data-ar="حملة مسابقة سرير الأطفال">Crib giveaway campaign</h3>
-          <p data-en="Concept and direction for a giveaway reel: a hook in the first second, product callouts, and a follow call-to-action." data-ar="فكرة وإخراج ريل مسابقة: افتتاحية جاذبة من أول ثانية، إبراز لمزايا المنتج، ودعوة للمتابعة.">Concept and direction for a giveaway reel: a hook in the first second, product callouts, and a follow call-to-action.</p>
-          <a class="work-link" href="https://www.instagram.com/lordcasafurniture/" target="_blank" rel="noopener" data-en="Lord Casa on Instagram ↗" data-ar="Lord Casa على Instagram ↗">Lord Casa on Instagram ↗</a>
-        </div>
-      </article>
+      <div class="t-node reveal">
+        <span class="t-dot"></span>
+        <div class="t-year" data-en="2021 – 2025" data-ar="2021 – 2025">2021 – 2025</div>
+        <h3 data-en="Territory Sales Manager, BioCham · Syria" data-ar="مدير مبيعات المنطقة، BioCham · سوريا">Territory Sales Manager, BioCham · Syria</h3>
+        <p data-en="Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics." data-ar="أدرت عمليات المبيعات والمشتريات عبر سوريا ولبنان وروسيا والعراق، وقدت فريقًا من الكوادر الطبية والمبيعات، وأشرفت على المخزون والتدفق النقدي واللوجستيات.">Managed sales operations and procurement across Syria, Lebanon, Russia, and Iraq, leading a team of medical and sales staff and overseeing inventory, cash flow, and logistics.</p>
+      </div>
 
-      <div class="work-col">
-        <article class="work-card">
-          <div class="work-media">
-            <div class="browser-bar"><i></i><i></i><i></i><span>nova-a-s.github.io/bergham-united-investment</span></div>
-            <img src="work/bergham-site.jpg" alt="Bergham United Investment website home page" loading="lazy">
-          </div>
-          <div class="work-body">
-            <div class="work-tag" data-en="Website · Bergham United Investment" data-ar="موقع إلكتروني · Bergham United Investment">Website · Bergham United Investment</div>
-            <h3 data-en="Company website" data-ar="موقع الشركة">Company website</h3>
-            <p data-en="Launched the company website as part of building Bergham's digital presence." data-ar="أطلقت موقع الشركة ضمن بناء الحضور الرقمي لبيرغهام.">Launched the company website as part of building Bergham's digital presence.</p>
-            <a class="work-link" href="https://nova-a-s.github.io/bergham-united-investment/" target="_blank" rel="noopener" data-en="Visit site ↗" data-ar="زيارة الموقع ↗">Visit site ↗</a>
-          </div>
-        </article>
+      <div class="t-node reveal">
+        <span class="t-dot"></span>
+        <div class="t-year" data-en="2025 – 2026" data-ar="2025 – 2026">2025 – 2026</div>
+        <h3 data-en="Regional Sales Manager, BioCham · Oman" data-ar="مدير مبيعات إقليمي، BioCham · عُمان">Regional Sales Manager, BioCham · Oman</h3>
+        <p data-en="Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution." data-ar="قدت مبيعات وتوزيع B2B عبر قطاعات الأدوية ومستحضرات التجميل والجملة والتجزئة في عُمان — شراكات واتفاقيات تجارية وتنفيذ خطط دخول السوق.">Led B2B sales and distribution across Oman's pharmaceutical, cosmetic, wholesale, and retail sectors — partnerships, commercial agreements, and go-to-market execution.</p>
+      </div>
 
-        <article class="work-card">
-          <div class="work-media">
-            <img src="work/showroom.jpg" alt="Bergham living-room collection" loading="lazy">
-          </div>
-          <div class="work-body">
-            <div class="work-tag" data-en="Showroom · Muscat" data-ar="المعرض · مسقط">Showroom · Muscat</div>
-            <h3 data-en="Showroom &amp; product content" data-ar="المعرض ومحتوى المنتجات">Showroom &amp; product content</h3>
-            <p data-en="Oversee Lord Casa, the brand's client-facing showroom, and the product content behind it." data-ar="أشرف على Lord Casa، معرض العلامة التجارية للعملاء، وعلى محتوى المنتجات الذي يدعمه.">Oversee Lord Casa, the brand's client-facing showroom, and the product content behind it.</p>
-            <a class="work-link" href="https://www.instagram.com/lordcasafurniture/" target="_blank" rel="noopener" data-en="See the showroom ↗" data-ar="شاهد المعرض ↗">See the showroom ↗</a>
-          </div>
-        </article>
+      <div class="t-node reveal">
+        <span class="t-dot"></span>
+        <div class="t-year" data-en="Nov 2025 — Today" data-ar="نوفمبر 2025 — اليوم">Nov 2025 — Today</div>
+        <h3 data-en="Senior Sales Marketing Manager, Bergham United Investment" data-ar="Senior Sales Marketing Manager، Bergham United Investment">Senior Sales Marketing Manager, Bergham United Investment</h3>
+        <p data-en="Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom." data-ar="أقود استراتيجية المبيعات والتسويق لمصنّع أثاث خشبي: بنيت بنية المبيعات من الصفر، وأعزّز حضور المنتجات عبر المعارض والشراكات الإعلامية، وأشرف على Lord Casa، معرض العلامة التجارية.">Leading sales and marketing strategy for a wood-furnishing manufacturer: built its sales infrastructure from the ground up, drive exposure through exhibitions and media partnerships, and oversee Lord Casa, the brand's client-facing showroom.</p>
       </div>
     </div>
   </section>
@@ -632,19 +491,13 @@
         <p data-en="Open to conversations on partnerships, market entry, and brand growth across the region." data-ar="منفتح على نقاشات حول الشراكات، دخول الأسواق، ونمو العلامات التجارية بالمنطقة.">Open to conversations on partnerships, market entry, and brand growth across the region.</p>
       </div>
       <div class="contact-cta">
-        <a class="btn" href="https://wa.me/96879178787" data-wa target="_blank" rel="noopener" data-en="WhatsApp ↗" data-ar="واتساب ↗">WhatsApp ↗</a>
-        <a class="btn ghost" href="ghefar-saqer.vcf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span data-en="Save my contact" data-ar="احفظ رقمي">Save my contact</span></a>
+        <a class="btn" href="https://wa.me/96879178787" target="_blank" rel="noopener" data-en="WhatsApp ↗" data-ar="واتساب ↗">WhatsApp ↗</a>
         <a class="btn ghost" href="mailto:gifara.saqer@gmail.com" data-en="Email ↗" data-ar="إيميل ↗">Email ↗</a>
         <a class="btn ghost" href="https://www.linkedin.com/in/ghefar-saqer/" target="_blank" rel="noopener" data-en="Connect on LinkedIn ↗" data-ar="تواصل عبر LinkedIn ↗">Connect on LinkedIn ↗</a>
       </div>
     </div>
   </section>
 </main>
-
-<div class="float-dock" id="floatDock">
-  <a class="fd-btn fd-vc" href="ghefar-saqer.vcf" aria-label="Save contact"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg><span class="fd-tip" data-en="Save contact" data-ar="حفظ جهة الاتصال">Save contact</span></a>
-  <a class="fd-btn fd-wa" href="https://wa.me/96879178787" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.29Z"/></svg><span class="fd-tip" data-en="Chat on WhatsApp" data-ar="راسلني على واتساب">Chat on WhatsApp</span></a>
-</div>
 
 <footer class="wrap">
   <div class="foot-bar">
@@ -658,9 +511,6 @@
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -668,50 +518,39 @@
   var body = document.body;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var header = document.querySelector('header');
-  var hero = document.querySelector('.hero');
-  var heroCopy = document.getElementById('heroCopy');
-  var heroName = document.getElementById('heroName');
-  var heroVideoEl = document.getElementById('heroVideo');
-  var nameFirst = document.getElementById('nameFirst');
-  var nameLast = document.getElementById('nameLast');
-  var hasGsap = !!(window.gsap && window.ScrollTrigger);
-  if(hasGsap) gsap.registerPlugin(ScrollTrigger);
-
-  function setHeaderVar(){ root.style.setProperty('--hh', header.offsetHeight + 'px'); }
-  setHeaderVar();
-  window.addEventListener('resize', setHeaderVar);
-
-  /* ---- kinetic name: Latin letters split one per span; Arabic stays whole so letters keep joining ---- */
-  function splitChars(t){
-    return t.split('').map(function(c){ return c === ' ' ? '<span class="ch sp"> </span>' : '<span class="ch">' + c + '</span>'; }).join('');
-  }
-  function renderName(lang){
-    var f = nameFirst.getAttribute('data-name-' + lang), l = nameLast.getAttribute('data-name-' + lang);
-    if(lang === 'ar'){
-      nameFirst.innerHTML = '<span class="ch">' + f + '</span>';
-      nameLast.innerHTML = '<span class="ch">' + l + '</span><span class="uline"></span>';
-    } else {
-      nameFirst.innerHTML = splitChars(f);
-      nameLast.innerHTML = splitChars(l) + '<span class="uline"></span>';
-    }
-    heroName.setAttribute('aria-label', f + ' ' + l);
-  }
-  function heroIntro(){
-    if(!hasGsap || reduceMotion) return;
-    gsap.fromTo(heroName.querySelectorAll('.ch'),
-      {yPercent:115, opacity:0, rotate:6},
-      {yPercent:0, opacity:1, rotate:0, duration:1.15, ease:'expo.out', stagger:0.045, delay:0.15});
-    gsap.fromTo(heroName.querySelector('.uline'), {scaleX:0}, {scaleX:1, duration:1.2, ease:'expo.inOut', delay:0.7});
+  /* ---- scramble/decode text effect ---- */
+  var LATIN_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  var ARABIC_GLYPHS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+  function scrambleInto(el, finalText, lang){
+    if(reduceMotion){ el.textContent = finalText; return; }
+    var glyphs = lang === 'ar' ? ARABIC_GLYPHS : LATIN_GLYPHS;
+    var chars = finalText.split('');
+    var frame = 0;
+    var totalFrames = 22;
+    var lockStep = totalFrames / chars.length;
+    if(el._scrambleTimer) clearInterval(el._scrambleTimer);
+    el._scrambleTimer = setInterval(function(){
+      frame++;
+      var lockedCount = Math.min(chars.length, Math.floor(frame / lockStep));
+      var out = '';
+      for(var i=0;i<chars.length;i++){
+        if(chars[i] === ' '){ out += ' '; continue; }
+        if(i < lockedCount){ out += chars[i]; }
+        else { out += glyphs[Math.floor(Math.random()*glyphs.length)]; }
+      }
+      el.textContent = out;
+      if(lockedCount >= chars.length){
+        clearInterval(el._scrambleTimer);
+        el.textContent = finalText;
+      }
+    }, 32);
   }
 
   /* ---- language toggle ---- */
   var langBtn = document.getElementById('langToggle');
   var texts = document.querySelectorAll('[data-en]');
-  var WA_MSG = {
-    en: 'Hi Ghefar, I came across your portfolio and would like to connect.',
-    ar: 'مرحبا غيفار، شفت موقعك وحابب نتواصل.'
-  };
+  var nameFirst = document.getElementById('nameFirst');
+  var nameLast = document.getElementById('nameLast');
   var current = 'en';
   try { current = localStorage.getItem('gs_lang') || 'en'; } catch(e){}
 
@@ -732,21 +571,18 @@
       body.classList.remove('lang-ar');
       langBtn.textContent = 'العربية';
     }
-    document.querySelectorAll('[data-wa]').forEach(function(a){
-      a.href = 'https://wa.me/96879178787?text=' + encodeURIComponent(WA_MSG[lang]);
-    });
     try { localStorage.setItem('gs_lang', lang); } catch(e){}
-    renderName(lang);
+    if(nameFirst) scrambleInto(nameFirst, nameFirst.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'), lang);
+    if(nameLast) scrambleInto(nameLast, nameLast.getAttribute(lang === 'ar' ? 'data-ar' : 'data-en'), lang);
   }
 
   langBtn.addEventListener('click', function(){
     var next = current === 'ar' ? 'en' : 'ar';
-    if(reduceMotion){ applyLang(next); if(window.__motion) window.__motion.rebuild(); return; }
+    if(reduceMotion){ applyLang(next); return; }
     body.style.transition = 'opacity .18s ease';
     body.style.opacity = '0';
     setTimeout(function(){
       applyLang(next);
-      if(window.__motion) window.__motion.rebuild();
       body.style.opacity = '1';
     }, 180);
   });
@@ -777,7 +613,7 @@
      "below viewport" to "above viewport" between two IO sampling passes,
      so it never crosses the intersection threshold and stays hidden forever.
      Checking the rect directly on every scroll frame has no such gap. */
-  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal, .region-chip'));
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal, .t-node, .region-chip'));
   revealEls.forEach(function(el, i){ el.style.transitionDelay = (i % 6) * 60 + 'ms'; });
   if(reduceMotion){
     revealEls.forEach(function(el){ el.classList.add('in'); });
@@ -806,7 +642,9 @@
     checkReveal();
   }
 
-  /* ---- scroll-scrubbed fill: the regions line tracks live scroll position ---- */
+  /* ---- scroll-scrubbed fills (timeline + regions track live scroll position) ---- */
+  var timeline = document.getElementById('timeline');
+  var timelineFill = document.getElementById('timelineFill');
   var regionRow = document.getElementById('regionRow');
   var regionFill = document.getElementById('regionFill');
 
@@ -818,6 +656,9 @@
     return Math.max(0, Math.min(1, passed / total));
   }
   function updateScrub(){
+    if(timeline && timelineFill){
+      timelineFill.style.height = (reduceMotion ? 100 : Math.round(scrubProgress(timeline) * 100)) + '%';
+    }
     if(regionRow && regionFill){
       regionFill.style.width = (reduceMotion ? 100 : Math.round(scrubProgress(regionRow) * 100)) + '%';
     }
@@ -847,7 +688,7 @@
     });
   }
 
-  /* ---- hero video: paused on its first frame when reduced motion is requested ---- */
+  /* ---- hero video: the generated regional-network clip, paused on a still frame when reduced motion is requested ---- */
   (function heroVideo(){
     var video = document.getElementById('heroVideo');
     if(!video) return;
@@ -859,156 +700,6 @@
     var playPromise = video.play();
     if(playPromise && playPromise.catch) playPromise.catch(function(){ /* autoplay blocked; video still shows first frame */ });
   })();
-
-
-  /* ---- floating dock: appears once the hero is behind you ---- */
-  var dock = document.getElementById('floatDock');
-  function updateDock(){ dock.classList.toggle('show', (window.scrollY || 0) > window.innerHeight * 0.55); }
-  window.addEventListener('scroll', updateDock, { passive: true });
-  updateDock();
-
-  /* ---- work reel: plays only while on screen, sound on tap ---- */
-  var reel = document.getElementById('workReel');
-  var reelSound = document.getElementById('reelSound');
-  if(reel){
-    var reelTick = false;
-    function checkReel(){
-      var r = reel.getBoundingClientRect();
-      var visible = r.top < window.innerHeight * 0.9 && r.bottom > window.innerHeight * 0.1;
-      if(visible && reel.paused && !reduceMotion){ var pr = reel.play(); if(pr && pr.catch) pr.catch(function(){}); }
-      else if(!visible && !reel.paused){ reel.pause(); }
-      reelTick = false;
-    }
-    window.addEventListener('scroll', function(){ if(!reelTick){ reelTick = true; requestAnimationFrame(checkReel); } }, { passive: true });
-    checkReel();
-    reelSound.addEventListener('click', function(){
-      reel.muted = !reel.muted;
-      if(!reel.muted && reel.paused){ reel.play(); }
-      reelSound.classList.toggle('on', !reel.muted);
-    });
-  }
-
-  /* ---- spotlight + 3D tilt on cards (mouse only) ---- */
-  if(!reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches){
-    document.querySelectorAll('.venture, .pillar, .hj-card, .work-card').forEach(function(card){
-      card.classList.add('spot');
-      var tilt = card.classList.contains('venture') || card.classList.contains('work-card');
-      card.addEventListener('pointermove', function(e){
-        var r = card.getBoundingClientRect();
-        var x = e.clientX - r.left, y = e.clientY - r.top;
-        card.style.setProperty('--mx', x + 'px');
-        card.style.setProperty('--my', y + 'px');
-        if(tilt){
-          var rx = ((y / r.height) - 0.5) * -6, ry = ((x / r.width) - 0.5) * 6;
-          card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
-        }
-      });
-      card.addEventListener('pointerleave', function(){ if(tilt) card.style.transform = ''; });
-    });
-  }
-
-  /* ---- smooth scrolling + scroll-driven motion ---- */
-  var lenis = null;
-  if(window.Lenis && !reduceMotion){
-    lenis = new Lenis({ duration: 1.15, smoothWheel: true });
-    if(hasGsap){
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add(function(t){ lenis.raf(t * 1000); });
-      gsap.ticker.lagSmoothing(0);
-    } else {
-      (function raf(t){ lenis.raf(t); requestAnimationFrame(raf); })(0);
-    }
-  }
-  document.querySelectorAll('a[href^="#"]').forEach(function(a){
-    a.addEventListener('click', function(e){
-      var target = document.querySelector(a.getAttribute('href'));
-      if(!target || !lenis) return;
-      e.preventDefault();
-      lenis.scrollTo(target, { offset: -header.offsetHeight });
-    });
-  });
-
-  if(hasGsap && !reduceMotion){
-    var hj = document.getElementById('hj');
-    var hjTrack = document.getElementById('hjTrack');
-    var hjYear = document.getElementById('hjYear');
-    var hjFill = document.getElementById('hjFill');
-    var journey = document.getElementById('journey');
-    var mm = null;
-
-    function setupMotion(){
-      mm = gsap.matchMedia();
-      mm.add('(min-width: 901px)', function(){
-        var hh = header.offsetHeight;
-        var rtl = root.getAttribute('dir') === 'rtl';
-
-        /* 1. cinematic hero: holds still while the portrait pushes in and the name pulls apart */
-        var canPin = hero.offsetHeight <= window.innerHeight - hh + 4;
-        var uline = heroName.querySelector('.uline');
-        var tl = gsap.timeline({ scrollTrigger: {
-          trigger: hero, start: 'top ' + hh + 'px', end: '+=' + Math.round(window.innerHeight * (canPin ? 0.8 : 0.9)),
-          pin: canPin, scrub: 0.8, anticipatePin: 1, invalidateOnRefresh: true
-        }});
-        tl.to(heroVideoEl, { scale: 1.16, xPercent: rtl ? 7 : -7, opacity: 0.68, ease: 'none', duration: 1 }, 0);
-        [nameFirst, nameLast].forEach(function(line){
-          var cs = line.querySelectorAll('.ch');
-          tl.to(cs, {
-            x: function(i){ return i * 15 * (rtl ? -1 : 1); },
-            y: function(i){ return (i % 2 ? -1 : 1) * 12; },
-            ease: 'none', duration: 0.8
-          }, 0.05);
-        });
-        tl.to(uline, { width: function(){ return heroCopy.querySelector('.role-line').offsetWidth + 'px'; }, ease: 'none', duration: 0.55 }, 0);
-        tl.to(heroCopy, { y: -70, ease: 'none', duration: 1 }, 0);
-        tl.to(heroCopy, { opacity: 0, ease: 'none', duration: 0.4 }, 0.6);
-
-        /* 2. journey: vertical scroll drives the cards sideways, the big year counts along */
-        hj.classList.add('is-h');
-        journey.classList.add('pin-mode');
-        var cards = Array.prototype.slice.call(hjTrack.children);
-        var years = cards.map(function(c){ return parseInt(c.getAttribute('data-year'), 10); });
-        var n = cards.length;
-        function dist(){ return Math.max(0, hjTrack.scrollWidth - hjTrack.clientWidth); }
-        function onJourney(p){
-          var f = p * (n - 1), i0 = Math.floor(f), i1 = Math.min(n - 1, i0 + 1);
-          hjYear.textContent = Math.round(years[i0] + (years[i1] - years[i0]) * (f - i0));
-          var act = Math.round(f);
-          cards.forEach(function(c, i){ c.classList.toggle('active', i === act); });
-          hjFill.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-        }
-        gsap.to(hjTrack, {
-          x: function(){ return (root.getAttribute('dir') === 'rtl' ? 1 : -1) * dist(); },
-          ease: 'none',
-          scrollTrigger: {
-            trigger: journey, start: 'top ' + hh + 'px', end: function(){ return '+=' + dist(); },
-            pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true,
-            onUpdate: function(self){ onJourney(self.progress); }
-          }
-        });
-        onJourney(0);
-
-        return function(){
-          hj.classList.remove('is-h');
-          journey.classList.remove('pin-mode');
-          cards.forEach(function(c){ c.classList.remove('active'); });
-          hjFill.style.transform = '';
-        };
-      });
-    }
-
-    setupMotion();
-    heroIntro();
-    window.__motion = {
-      rebuild: function(){
-        if(mm) mm.revert();
-        setupMotion();
-        heroIntro();
-        ScrollTrigger.refresh();
-      }
-    };
-    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ ScrollTrigger.refresh(); });
-    window.addEventListener('load', function(){ ScrollTrigger.refresh(); });
-  }
 
   /* ---- count-up stats ---- */
   var counters = document.querySelectorAll('.stat-num[data-count]');
