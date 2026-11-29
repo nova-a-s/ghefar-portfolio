@@ -487,6 +487,35 @@
   html.lenis, html.lenis body{height:auto;}
   .lenis.lenis-smooth{scroll-behavior:auto !important;}
   .lenis.lenis-stopped{overflow:hidden;}
+
+  /* ===== Impeccable pass (2026-11-29): legibility + fewer AI tells, same look ===== */
+  /* 1. no tiny text: functional text >= 12px, small body >= 13.5px */
+  .stat-label{font-size:12.5px;}
+  .venture-badge{font-size:12px;}
+  .venture .role{font-size:13px;}
+  .venture a.vlink, .work-link{font-size:12.5px;}
+  .sound-btn{font-size:12px;}
+  .browser-bar span{font-size:12px;}
+  .res-tag{font-size:12.5px;}
+  .story b{font-size:12px;}
+  .flow li b{font-size:11.5px;width:26px;height:26px;}
+  .qg span{font-size:12px;}
+  .mchart .mlabels text{font-size:12px;}
+  .res-note{font-size:13.5px;}
+  @media (max-width:640px){ .lang-btn{font-size:12px;} .nav .btn{font-size:12px;} }
+  /* 2. the heading speaks for itself: drop the tiny label directly above each section title */
+  .eyebrow:has(+ h2){display:none;}
+  /* 3. numbered chapter labels beside the three focus areas: removed */
+  .pillar-num{display:none;}
+  /* 4. solid heading colour instead of gradient text */
+  .section-head h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink);}
+  .section-head.in h2{animation:none;}
+  /* 5. calm, honest status dot (no fake "live" pulse) */
+  .dot-live{animation:none;}
+  /* 6. neutral elevation instead of a gold glow */
+  .duo-bar i.gold{box-shadow:0 10px 24px rgba(0,0,0,.28);}
+  /* 7. the line over the hero video must read: lighter ink + a soft dark shadow behind it */
+  .status-pill{color:#dfe6f2;text-shadow:0 1px 10px rgba(10,18,32,.9), 0 0 2px rgba(10,18,32,.8);}
 </style>
 </head>
 <body>
